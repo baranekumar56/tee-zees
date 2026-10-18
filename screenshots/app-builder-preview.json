@@ -1,0 +1,39 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Tee Zees",
+      "hasCanvas": true,
+      "bodyTextLen": 1705,
+      "bodyTextHash": "dd6143994c168a52718d35cbf0294bd7ef5d0da85904f982af9a484dca9adc17",
+      "bodyTextPrefix": "TZ Tee Zees Blanks Start a tee Print studio See the tee before y",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Tee Zees",
+      "hasCanvas": true,
+      "bodyTextLen": 1698,
+      "bodyTextHash": "43edc1a2baf2a5b08f02d6dd4016e3dc9479c8dc6ccdebca25aa444fecd16e45",
+      "bodyTextPrefix": "TZ Tee Zees Start a tee Print studio See the tee before you pay ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [
+    "BRAND WARNING: this looks like a game/canvas app but src/lib/og/site.json is missing \"type\": \"x:game\". X uses og:type=x:game to present the unfurl as a game card — set it in /workspace/src/lib/og/site.json per /workspace/.grok/skills/og/SKILL.md. Do not invent x:type or overload twitter:card as the game signal.",
+    "BRAND WARNING: this looks like a game/canvas app but /workspace/public/x-banner.jpg is missing. Games need a 50:11 X feed card (1200×264 JPEG) at public/x-banner.jpg — open /workspace/.grok/skills/og/SKILL.md and finish the brand-asset pass."
+  ],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
