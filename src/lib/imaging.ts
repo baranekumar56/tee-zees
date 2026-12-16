@@ -13,7 +13,8 @@ export async function compressImage(file: File): Promise<string> {
   if (!ctx) throw new Error("Could not read that image.");
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
-  if (await canvasHasTransparency(canvas)) return canvas.toDataURL("image/png");
+  if (file.type === "image/png" || (await canvasHasTransparency(canvas)))
+    return canvas.toDataURL("image/png");
   return canvas.toDataURL("image/jpeg", 0.88);
 }
 
@@ -28,7 +29,7 @@ async function canvasHasTransparency(canvas: HTMLCanvasElement): Promise<boolean
 }
 
 export function loadDisplayImage(sourceUrl: string, knockout: boolean): Promise<CanvasImageSource> {
-  const key = `${knockout ? "k" : "r"}:${sourceUrl.length}:${sourceUrl.slice(0, 48)}:${sourceUrl.slice(-24)}`;
+  const key = knockout ? "k" + sourceUrl : sourceUrl;
   const existing = cache.get(key);
   if (existing) return existing;
   const pending = decodeImage(sourceUrl)
@@ -37,6 +38,7 @@ export function loadDisplayImage(sourceUrl: string, knockout: boolean): Promise<
       cache.delete(key);
       throw error;
     });
+  if (cache.size >= 12) cache.delete(cache.keys().next().value!);
   cache.set(key, pending);
   return pending;
 }
@@ -50,49 +52,38 @@ export function decodeImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function bundledSample(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Sample failed to load.");
-  const blob = await response.blob();
-  const bitmap = await createImageBitmap(blob);
+export function makeHillsPrint() {
   const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("Sample failed to load.");
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  cornerKnockout(ctx, canvas.width, canvas.height);
-  return canvas.toDataURL("image/png");
-}
-
-function cornerKnockout(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const image = ctx.getImageData(0, 0, width, height);
-  const { data } = image;
-  const points = [
-    [2, 2],
-    [width - 3, 2],
-    [2, height - 3],
-    [width - 3, height - 3],
-  ];
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  for (const [x, y] of points) {
-    const index = (y * width + x) * 4;
-    r += data[index];
-    g += data[index + 1];
-    b += data[index + 2];
-  }
-  r /= points.length;
-  g /= points.length;
-  b /= points.length;
-  for (let i = 0; i < data.length; i += 4) {
-    const dist = Math.hypot(data[i] - r, data[i + 1] - g, data[i + 2] - b);
-    if (dist < 34) data[i + 3] = 0;
-    else if (dist < 68) data[i + 3] = Math.min(data[i + 3], Math.round(((dist - 34) / 34) * 255));
-  }
-  ctx.putImageData(image, 0, 0);
+  canvas.width = 900;
+  canvas.height = 1100;
+  const ctx = canvas.getContext("2d")!;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 900, 1100, [450, 450, 16, 16]);
+  ctx.clip();
+  ctx.fillStyle = "#ffdfab";
+  ctx.fillRect(0, 0, 900, 1100);
+  ctx.fillStyle = "#ea532c";
+  ctx.beginPath();
+  ctx.arc(520, 350, 192, 0, Math.PI * 2);
+  ctx.fill();
+  ["#d27c43", "#ac4634", "#3e6261", "#122c34"].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 1100);
+    for (let x = 0; x <= 900; x++) {
+      ctx.lineTo(
+        x,
+        490 +
+          i * 143 +
+          90 * Math.cos(x / 163 + i * 2) +
+          18 * Math.sin(x / 47 + i) +
+          6 * Math.sin(x / 12),
+      );
+    }
+    ctx.lineTo(900, 1100);
+    ctx.fill();
+  });
+  return canvas.toDataURL();
 }
 
 function whiteKnockout(image: CanvasImageSource): HTMLCanvasElement {
@@ -125,7 +116,8 @@ function sourceWidth(source: CanvasImageSource): number {
   if (source instanceof HTMLImageElement) return source.naturalWidth || source.width;
   if (source instanceof HTMLVideoElement) return source.videoWidth;
   if (source instanceof HTMLCanvasElement || source instanceof ImageBitmap) return source.width;
-  if (typeof OffscreenCanvas !== "undefined" && source instanceof OffscreenCanvas) return source.width;
+  if (typeof OffscreenCanvas !== "undefined" && source instanceof OffscreenCanvas)
+    return source.width;
   return 0;
 }
 
@@ -133,7 +125,8 @@ function sourceHeight(source: CanvasImageSource): number {
   if (source instanceof HTMLImageElement) return source.naturalHeight || source.height;
   if (source instanceof HTMLVideoElement) return source.videoHeight;
   if (source instanceof HTMLCanvasElement || source instanceof ImageBitmap) return source.height;
-  if (typeof OffscreenCanvas !== "undefined" && source instanceof OffscreenCanvas) return source.height;
+  if (typeof OffscreenCanvas !== "undefined" && source instanceof OffscreenCanvas)
+    return source.height;
   return 0;
 }
 
@@ -166,14 +159,14 @@ export async function makeSunPrint(): Promise<string> {
   return canvas.toDataURL("image/png");
 }
 
-export async function makeMarkPrint(): Promise<string> {
+export async function makeMarkPrint(ink = "#1C1915"): Promise<string> {
   await document.fonts.load("600 280px Fraunces");
   const canvas = document.createElement("canvas");
   canvas.width = 640;
   canvas.height = 640;
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
-  ctx.strokeStyle = "#1C1915";
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 26;
   ctx.beginPath();
   ctx.arc(320, 320, 268, 0, Math.PI * 2);
@@ -182,7 +175,7 @@ export async function makeMarkPrint(): Promise<string> {
   ctx.beginPath();
   ctx.arc(320, 320, 228, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = "#1C1915";
+  ctx.fillStyle = ink;
   ctx.font = "600 300px Fraunces, Georgia, serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

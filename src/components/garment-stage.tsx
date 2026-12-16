@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LAYOUT_H, LAYOUT_W, paintGarment, type Plate } from "@/lib/garment";
+import { RotateCcw, RotateCw, Scan } from "lucide-react";
+import type { Pose } from "@/lib/mesh";
+import { useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
+import { LAYOUT_H, LAYOUT_W, paintGarment, printAtlas, type Plate } from "@/lib/garment";
 import { loadDisplayImage } from "@/lib/imaging";
 import { cn } from "@/lib/cn";
 import type { FitId, ShirtView, Slot, ZoneId } from "@/lib/types";
@@ -14,6 +16,7 @@ type Props = {
   guides: boolean;
   activeZone: ZoneId | null;
   interactive?: boolean;
+  orbit?: boolean;
   label: string;
   onSelectZone?: (id: ZoneId) => void;
   onAdjust?: (id: ZoneId, patch: Partial<Pick<Slot, "ox" | "oy">>) => void;
@@ -33,10 +36,18 @@ export function GarmentStage({
   guides,
   activeZone,
   interactive = false,
+  orbit = false,
   label,
   onSelectZone,
   onAdjust,
 }: Props) {
+  const initial = { yaw: view === "back" ? Math.PI : 0, pitch: 0, roll: 0, moving: false };
+  const [pose, setPose] = useState<Pose>(initial);
+  const pointer = useRef<{ id: number; x: number; y: number; start: Pose } | null>(null);
+  const atlas = useRef<Uint8ClampedArray | null>(null);
+  useLayoutEffect(() => {
+    atlas.current = null;
+  }, [slots]);
   const platesRef = useRef<Partial<Record<ZoneId, Plate>>>({});
   const imagesRef = useRef<Partial<Record<ZoneId, CanvasImageSource | null>>>({});
   const slotsRef = useRef(slots);
@@ -49,15 +60,19 @@ export function GarmentStage({
     oy: number;
     plate: Plate;
   } | null>(null);
-  const srcRef = useRef("");
-  const [src, setSrc] = useState("");
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [status, setStatus] = useState("Loading garment…");
   const [tick, setTick] = useState(0);
   slotsRef.current = slots;
 
-  const sourceKey = ZONE_LIST.map((zone) => {
-    const slot = slots[zone.id];
-    return `${zone.id}:${slot.knockout ? 1 : 0}:${slot.sourceUrl ?? ""}`;
-  }).join("|");
+  const sourceKey = useMemo(
+    () =>
+      ZONE_LIST.map((zone) => {
+        const slot = slots[zone.id];
+        return `${zone.id}:${slot.knockout ? 1 : 0}:${slot.sourceUrl ?? ""}`;
+      }).join("|"),
+    [slots],
+  );
 
   useEffect(() => {
     let cancel = false;
@@ -78,6 +93,7 @@ export function GarmentStage({
       const next: Partial<Record<ZoneId, CanvasImageSource | null>> = {};
       for (const [id, image] of pairs) next[id] = image;
       imagesRef.current = next;
+      atlas.current = null;
       setTick((value) => value + 1);
     });
     return () => {
@@ -88,41 +104,43 @@ export function GarmentStage({
   useLayoutEffect(() => {
     const token = ++seq.current;
     const canvas = document.createElement("canvas");
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(LAYOUT_W * dpr);
-    canvas.height = Math.round(LAYOUT_H * dpr);
+    canvas.width = LAYOUT_W;
+    canvas.height = LAYOUT_H;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    platesRef.current = paintGarment({
-      ctx,
-      fit,
-      view,
-      color,
-      dark,
-      images: imagesRef.current,
-      slots: slotsRef.current,
-      guides,
-      activeZone,
-    });
-    canvas.toBlob((blob) => {
-      if (!blob || token !== seq.current) return;
-      const url = URL.createObjectURL(blob);
-      srcRef.current = url;
-      setSrc((previous) => {
-        if (previous && previous !== url) URL.revokeObjectURL(previous);
-        return url;
-      });
-    }, "image/png");
-  }, [activeZone, color, dark, fit, guides, slots, tick, view]);
+    const frame = requestAnimationFrame(
+      () =>
+        void paintGarment({
+          ctx,
+          fit,
+          view,
+          color,
+          dark,
+          images: imagesRef.current,
+          slots: slotsRef.current,
+          guides: guides && !orbit,
+          pose: orbit ? pose : undefined,
+          atlas: orbit
+            ? (atlas.current ??= printAtlas(imagesRef.current, slotsRef.current))
+            : undefined,
+          activeZone,
+        })
+          .then((plates) => {
+            if (seq.current !== token || !canvasRef.current) return;
+            platesRef.current = plates;
+            const target = canvasRef.current.getContext("2d")!;
+            target.clearRect(0, 0, LAYOUT_W, LAYOUT_H);
+            target.drawImage(canvas, 0, 0);
+            setStatus("");
+          })
+          .catch(() => {
+            if (seq.current === token) setStatus("Couldn’t load the garment. Reload to try again.");
+          }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [activeZone, color, dark, fit, guides, slots, tick, view, orbit, pose]);
 
-  useEffect(() => {
-    return () => {
-      if (srcRef.current) URL.revokeObjectURL(srcRef.current);
-    };
-  }, []);
-
-  function toPoint(event: React.PointerEvent<HTMLImageElement>) {
+  function toPoint(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) / rect.width) * LAYOUT_W,
@@ -134,55 +152,136 @@ export function GarmentStage({
     for (const id of HIT_ORDER[view]) {
       const plate = platesRef.current[id];
       if (!plate) continue;
-      if (x >= plate.x && x <= plate.x + plate.w && y >= plate.y && y <= plate.y + plate.h) return id;
+      if (x >= plate.x && x <= plate.x + plate.w && y >= plate.y && y <= plate.y + plate.h)
+        return id;
     }
     return null;
   }
 
-  if (!src) return <div className="garment-frame" aria-hidden="true" />;
-
   return (
-    <img
-      src={src}
-      alt={label}
-      draggable={false}
-      className={cn(
-        "garment-frame",
-        interactive && "touch-none cursor-grab active:cursor-grabbing",
+    <div className={cn("relative", orbit && "pb-9")}>
+      {status && (
+        <div role="status" className="absolute inset-0 grid place-items-center text-muted">
+          {status}
+        </div>
       )}
-      onPointerDown={(event) => {
-        if (!interactive) return;
-        const point = toPoint(event);
-        const id = hitPlate(point.x, point.y);
-        if (!id) return;
-        onSelectZone?.(id);
-        const plate = platesRef.current[id];
-        if (!plate || !slots[id].sourceUrl) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        dragRef.current = {
-          id,
-          x: point.x,
-          y: point.y,
-          ox: slots[id].ox,
-          oy: slots[id].oy,
-          plate,
-        };
-      }}
-      onPointerMove={(event) => {
-        const drag = dragRef.current;
-        if (!drag) return;
-        const point = toPoint(event);
-        const ox = clamp(drag.ox + (point.x - drag.x) / (drag.plate.w * 0.35), -1, 1);
-        const oy = clamp(drag.oy + (point.y - drag.y) / (drag.plate.h * 0.35), -1, 1);
-        onAdjust?.(drag.id, { ox, oy });
-      }}
-      onPointerUp={() => {
-        dragRef.current = null;
-      }}
-      onPointerCancel={() => {
-        dragRef.current = null;
-      }}
-    />
+      <canvas
+        ref={canvasRef}
+        width={LAYOUT_W}
+        height={LAYOUT_H}
+        role="img"
+        aria-label={
+          orbit ? label + ". Drag or use arrow keys to rotate. Q and E roll. Home resets." : label
+        }
+        tabIndex={orbit ? 0 : undefined}
+        onKeyDown={(event) => {
+          if (!orbit) return;
+          const step = Math.PI / 12;
+          const key = event.key.toLowerCase();
+          if (key === "home") setPose(initial);
+          else if (["arrowleft", "arrowright", "arrowup", "arrowdown", "q", "e"].includes(key)) {
+            setPose((p) => ({
+              ...p,
+              yaw: p.yaw + (key === "arrowleft" ? -step : key === "arrowright" ? step : 0),
+              pitch: p.pitch + (key === "arrowup" ? step : key === "arrowdown" ? -step : 0),
+              roll: p.roll + (key === "q" ? step : key === "e" ? -step : 0),
+            }));
+          } else return;
+          event.preventDefault();
+        }}
+        draggable={false}
+        className={cn(
+          "garment-frame",
+          (interactive || orbit) && "touch-none cursor-grab active:cursor-grabbing",
+        )}
+        onPointerDown={(event) => {
+          if (orbit) {
+            if (!event.isPrimary || event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            pointer.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              start: pose,
+            };
+            return;
+          }
+          if (!interactive) return;
+          const point = toPoint(event);
+          const id = hitPlate(point.x, point.y);
+          if (!id) return;
+          onSelectZone?.(id);
+          const plate = platesRef.current[id];
+          if (!plate || !slots[id].sourceUrl) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragRef.current = {
+            id,
+            x: point.x,
+            y: point.y,
+            ox: slots[id].ox,
+            oy: slots[id].oy,
+            plate,
+          };
+        }}
+        onPointerMove={(event) => {
+          if (orbit) {
+            const drag = pointer.current;
+            if (!drag || drag.id !== event.pointerId) return;
+            const scale = (Math.PI * 1.35) / event.currentTarget.clientWidth;
+            setPose({
+              ...drag.start,
+              moving: true,
+              yaw: drag.start.yaw + (event.clientX - drag.x) * scale,
+              pitch: drag.start.pitch - (event.clientY - drag.y) * scale,
+            });
+            return;
+          }
+          const drag = dragRef.current;
+          if (!drag) return;
+          const point = toPoint(event);
+          const ox = clamp(drag.ox + (point.x - drag.x) / (drag.plate.w * 0.35), -1, 1);
+          const oy = clamp(drag.oy + (point.y - drag.y) / (drag.plate.h * 0.35), -1, 1);
+          onAdjust?.(drag.id, { ox, oy });
+        }}
+        onLostPointerCapture={(event) => {
+          if (pointer.current?.id === event.pointerId) {
+            pointer.current = null;
+            setPose((p) => ({ ...p, moving: false }));
+          }
+          dragRef.current = null;
+        }}
+      />
+      {orbit && (
+        <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1">
+          <button
+            type="button"
+            aria-label="Roll left"
+            title="Roll left"
+            className="grid size-10 place-items-center rounded-full bg-card shadow-sm hover:text-stamp"
+            onClick={() => setPose((p) => ({ ...p, roll: p.roll + Math.PI / 12 }))}
+          >
+            <RotateCcw size={17} />
+          </button>
+          <button
+            type="button"
+            className="flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium shadow-sm hover:text-stamp"
+            onClick={() => setPose(initial)}
+          >
+            <Scan size={17} />
+            Reset view
+          </button>
+          <button
+            type="button"
+            aria-label="Roll right"
+            title="Roll right"
+            className="grid size-10 place-items-center rounded-full bg-card shadow-sm hover:text-stamp"
+            onClick={() => setPose((p) => ({ ...p, roll: p.roll - Math.PI / 12 }))}
+          >
+            <RotateCw size={17} />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

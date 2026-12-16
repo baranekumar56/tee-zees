@@ -1,10 +1,11 @@
+import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GarmentStage } from "@/components/garment-stage";
 import { SiteHeader } from "@/components/site-header";
 import { COLORS, PRODUCTS } from "@/lib/catalog";
 import { formatInr } from "@/lib/format";
-import { bundledSample, makeMarkPrint, makeSunPrint } from "@/lib/imaging";
+import { makeHillsPrint, makeMarkPrint, makeSunPrint } from "@/lib/imaging";
 import { emptySlots, ZONE_LIST, type Slot } from "@/lib/types";
 
 export const Route = createFileRoute("/")({
@@ -27,6 +28,9 @@ function Home() {
             Tee <span className="italic">Zees</span>
           </p>
           <p>Made to order. Proof first, then UPI on WhatsApp.</p>
+          <a className="underline" href="/credits.txt">
+            Model by Tabbuso · CC BY 4.0
+          </a>
         </div>
       </footer>
     </div>
@@ -34,6 +38,7 @@ function Home() {
 }
 
 function Hero() {
+  const [orbit, setOrbit] = useState(true);
   const [view, setView] = useState<"front" | "back">("front");
   const [slots, setSlots] = useState(emptySlots);
   const heavy = PRODUCTS[1];
@@ -44,8 +49,8 @@ function Hero() {
     void (async () => {
       const [sun, mark, hills] = await Promise.all([
         makeSunPrint(),
-        makeMarkPrint(),
-        bundledSample("/samples/hills.jpg"),
+        makeMarkPrint("#F3EEE6"),
+        makeHillsPrint(),
       ]);
       if (!live) return;
       setSlots((current) => ({
@@ -69,9 +74,8 @@ function Hero() {
           See the tee before you pay for it.
         </h1>
         <p className="mt-5 max-w-xl text-lg text-muted">
-          Pick a blank. Drop images on the chest, both shoulders, and the back. Tee Zees overlaps
-          your file on that shirt — a proof, not a mockup guess — then you finish the order on
-          WhatsApp with UPI.
+          Upload your artwork and see how it follows the folds of the shirt. Adjust each print,
+          review both sides, then order on WhatsApp and pay by UPI.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
@@ -106,16 +110,30 @@ function Hero() {
       <div className="lg:col-span-6">
         <div className="stage-well px-4 pb-5 pt-4 sm:px-8">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-sm font-medium">Live composite · Ink black</p>
+            <p className="text-sm font-medium">Ink black</p>
             <div className="flex rounded-xl bg-card p-1">
+              <button
+                type="button"
+                aria-pressed={orbit}
+                className={cn(
+                  "h-10 rounded-lg px-3 text-sm font-semibold",
+                  orbit ? "bg-ink text-card" : "text-muted",
+                )}
+                onClick={() => setOrbit(true)}
+              >
+                3D
+              </button>
               {(["front", "back"] as const).map((side) => (
                 <button
                   key={side}
                   type="button"
-                  aria-pressed={view === side}
-                  onClick={() => setView(side)}
+                  aria-pressed={!orbit && view === side}
+                  onClick={() => {
+                    setOrbit(false);
+                    setView(side);
+                  }}
                   className={
-                    view === side
+                    !orbit && view === side
                       ? "h-10 rounded-lg bg-ink px-4 text-sm font-semibold text-card"
                       : "h-10 rounded-lg px-4 text-sm font-semibold text-muted"
                   }
@@ -127,6 +145,8 @@ function Hero() {
           </div>
           <div className="mx-auto max-w-sm">
             <GarmentStage
+              key={orbit ? "orbit" : "edit"}
+              orbit={orbit}
               color={color.hex}
               dark={color.dark}
               fit={heavy.fit}
@@ -138,7 +158,9 @@ function Hero() {
             />
           </div>
           <p className="mt-2 text-center text-sm text-muted">
-            Your image sits in the plate. The shirt’s shading stays on top of the ink.
+            {orbit
+              ? "Drag the shirt to see your design from every angle."
+              : "Your image follows the folds of the fabric."}
           </p>
         </div>
       </div>
@@ -146,7 +168,13 @@ function Hero() {
   );
 }
 
-function filled(slot: Slot, sourceUrl: string, fileName: string, scale = 1, fit: Slot["fit"] = "contain"): Slot {
+function filled(
+  slot: Slot,
+  sourceUrl: string,
+  fileName: string,
+  scale = 1,
+  fit: Slot["fit"] = "contain",
+): Slot {
   return { ...slot, sourceUrl, fileName, scale, fit, knockout: false };
 }
 
@@ -185,7 +213,9 @@ function Blanks() {
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-display text-2xl leading-none">{product.name}</h3>
-                  <p className="font-display text-xl tabular-nums">{formatInr(product.basePrice)}</p>
+                  <p className="font-display text-xl tabular-nums">
+                    {formatInr(product.basePrice)}
+                  </p>
                 </div>
                 <p className="text-sm text-muted">{product.summary}</p>
                 <p className="text-sm">
@@ -284,4 +314,3 @@ function Close() {
     </section>
   );
 }
-

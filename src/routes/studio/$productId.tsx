@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { COLORS, getColor, getProduct } from "@/lib/catalog";
 import { loadDraft, saveDraft } from "@/lib/draft-db";
 import { formatInr } from "@/lib/format";
-import { bundledSample, compressImage, makeMarkPrint, makeSunPrint } from "@/lib/imaging";
+import { makeHillsPrint, compressImage, makeMarkPrint, makeSunPrint } from "@/lib/imaging";
 import { cn } from "@/lib/cn";
 import {
   buildOrderMessage,
@@ -48,7 +48,10 @@ function StudioPage() {
         <SiteHeader />
         <main className="mx-auto max-w-lg px-4 py-20 text-center">
           <h1 className="font-display text-4xl">That blank isn’t in the rack.</h1>
-          <Link to="/" className="mt-6 inline-flex h-12 items-center text-sm font-semibold text-stamp">
+          <Link
+            to="/"
+            className="mt-6 inline-flex h-12 items-center text-sm font-semibold text-stamp"
+          >
             Back to the blanks
           </Link>
         </main>
@@ -62,9 +65,10 @@ function Studio({ productId }: { productId: string }) {
   const product = getProduct(productId)!;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [step, setStep] = useState<"build" | "proof">("build");
+  const [orbit, setOrbit] = useState(true);
   const [view, setView] = useState<ShirtView>("front");
   const [activeZone, setActiveZone] = useState<ZoneId>("chest");
-  const [guides, setGuides] = useState(true);
+  const [guides, setGuides] = useState(false);
   const [orderCode, setOrderCode] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -122,6 +126,7 @@ function Studio({ productId }: { productId: string }) {
   }
 
   function selectZone(id: ZoneId) {
+    setOrbit(false);
     setActiveZone(id);
     const zone = ZONE_LIST.find((item) => item.id === id);
     if (zone) setView(zone.view);
@@ -156,8 +161,8 @@ function Studio({ productId }: { productId: string }) {
         sampleId === "sun"
           ? await makeSunPrint()
           : sampleId === "mark"
-            ? await makeMarkPrint()
-            : await bundledSample("/samples/hills.jpg");
+            ? await makeMarkPrint(color.dark ? "#F3EEE6" : "#1C1915")
+            : makeHillsPrint();
       const name = SAMPLES.find((sample) => sample.id === sampleId)?.name ?? "Sample";
       patchSlot(activeZone, {
         sourceUrl,
@@ -189,7 +194,10 @@ function Studio({ productId }: { productId: string }) {
       <SiteHeader />
       <div className="border-b border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="inline-flex h-11 items-center gap-1.5 text-sm font-medium text-muted">
+          <Link
+            to="/"
+            className="inline-flex h-11 items-center gap-1.5 text-sm font-medium text-muted"
+          >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Blanks
           </Link>
@@ -209,15 +217,26 @@ function Studio({ productId }: { productId: string }) {
             <div className="stage-well p-3 sm:p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex rounded-xl bg-card p-1">
+                  <button
+                    type="button"
+                    aria-pressed={orbit}
+                    className={cn(
+                      "h-10 rounded-lg px-3 text-sm font-semibold",
+                      orbit ? "bg-ink text-card" : "text-muted",
+                    )}
+                    onClick={() => setOrbit(true)}
+                  >
+                    3D
+                  </button>
                   {(["front", "back"] as const).map((side) => (
                     <button
                       key={side}
                       type="button"
-                      aria-pressed={view === side}
-                      onClick={() => setView(side)}
+                      aria-pressed={!orbit && view === side}
+                      onClick={() => selectZone(side === "back" ? "back" : "chest")}
                       className={cn(
-                        "h-10 rounded-lg px-4 text-sm font-semibold",
-                        view === side ? "bg-ink text-card" : "text-muted",
+                        "h-10 rounded-lg px-3 text-sm font-semibold",
+                        !orbit && view === side ? "bg-ink text-card" : "text-muted",
                       )}
                     >
                       {side === "front" ? "Front" : "Back"}
@@ -226,14 +245,17 @@ function Studio({ productId }: { productId: string }) {
                 </div>
                 <button
                   type="button"
-                  aria-pressed={guides}
-                  onClick={() => setGuides((value) => !value)}
+                  aria-pressed={!orbit && guides}
+                  onClick={() => {
+                    setOrbit(false);
+                    setGuides(orbit ? true : !guides);
+                  }}
                   className={cn(
                     "h-10 rounded-lg px-3 text-sm font-semibold",
-                    guides ? "bg-stamp-soft text-stamp" : "text-muted",
+                    !orbit && guides ? "bg-stamp-soft text-stamp" : "text-muted",
                   )}
                 >
-                  {guides ? "Plates on" : "Plates off"}
+                  {!orbit && guides ? "Plates on" : "Plates off"}
                 </button>
               </div>
               <div
@@ -246,6 +268,8 @@ function Studio({ productId }: { productId: string }) {
                 }}
               >
                 <GarmentStage
+                  key={orbit ? "orbit" : "edit"}
+                  orbit={orbit}
                   color={color.hex}
                   dark={color.dark}
                   fit={product.fit}
@@ -254,13 +278,15 @@ function Studio({ productId }: { productId: string }) {
                   guides={guides}
                   activeZone={activeZone}
                   interactive
-                  label={`${product.name} in ${color.name}, ${view} view`}
+                  label={`${product.name} in ${color.name}, ${orbit ? "3D" : view} view`}
                   onSelectZone={selectZone}
                   onAdjust={(id, placement) => patchSlot(id, placement)}
                 />
               </div>
               <p className="mt-3 text-center text-sm text-muted">
-                Drag a print inside its plate. Drop a file to fill {active.label.toLowerCase()}.
+                {orbit
+                  ? "Drag to turn and tilt. Choose Front or Back to move a print."
+                  : `Drag a print inside its plate. Drop a file to fill ${active.label.toLowerCase()}.`}
               </p>
             </div>
           </section>
@@ -377,7 +403,11 @@ function Studio({ productId }: { productId: string }) {
                             {slot.sourceUrl ? "Replace" : "Upload"}
                           </Button>
                           {slot.sourceUrl ? (
-                            <Button variant="line" className="h-11" onClick={() => patchSlot(zone.id, emptySlot())}>
+                            <Button
+                              variant="line"
+                              className="h-11"
+                              onClick={() => patchSlot(zone.id, emptySlot())}
+                            >
                               Remove
                             </Button>
                           ) : null}
@@ -438,7 +468,8 @@ function Studio({ productId }: { productId: string }) {
                             </label>
                             <label className="block text-sm">
                               <span className="flex justify-between">
-                                Rotate <span className="tabular-nums">{Math.round(slot.rotate)}°</span>
+                                Rotate{" "}
+                                <span className="tabular-nums">{Math.round(slot.rotate)}°</span>
                               </span>
                               <input
                                 type="range"
@@ -456,7 +487,9 @@ function Studio({ productId }: { productId: string }) {
                                 type="checkbox"
                                 className="size-5 accent-stamp"
                                 checked={slot.knockout}
-                                onChange={(event) => patchSlot(zone.id, { knockout: event.target.checked })}
+                                onChange={(event) =>
+                                  patchSlot(zone.id, { knockout: event.target.checked })
+                                }
                               />
                               Knock out white background
                             </label>
@@ -464,7 +497,13 @@ function Studio({ productId }: { productId: string }) {
                               type="button"
                               className="text-sm font-semibold text-stamp"
                               onClick={() =>
-                                patchSlot(zone.id, { scale: 1, rotate: 0, ox: 0, oy: 0, fit: "contain" })
+                                patchSlot(zone.id, {
+                                  scale: 1,
+                                  rotate: 0,
+                                  ox: 0,
+                                  oy: 0,
+                                  fit: "contain",
+                                })
                               }
                             >
                               Center this plate
@@ -472,7 +511,8 @@ function Studio({ productId }: { productId: string }) {
                           </div>
                         ) : (
                           <p className="mt-3 text-sm text-muted">
-                            PNG with transparency prints cleanest. JPEGs can knock out a white backdrop.
+                            PNG with transparency prints cleanest. JPEGs can knock out a white
+                            backdrop.
                           </p>
                         )}
                       </div>
@@ -493,7 +533,14 @@ function Studio({ productId }: { productId: string }) {
                     setArmClear(true);
                     return;
                   }
-                  patch({ slots: { chest: emptySlot(), leftShoulder: emptySlot(), rightShoulder: emptySlot(), back: emptySlot() } });
+                  patch({
+                    slots: {
+                      chest: emptySlot(),
+                      leftShoulder: emptySlot(),
+                      rightShoulder: emptySlot(),
+                      back: emptySlot(),
+                    },
+                  });
                   setArmClear(false);
                 }}
               >
@@ -569,13 +616,7 @@ function Studio({ productId }: { productId: string }) {
   );
 }
 
-function PriceCard({
-  pricing,
-  qty,
-}: {
-  pricing: ReturnType<typeof quote>;
-  qty: number;
-}) {
+function PriceCard({ pricing, qty }: { pricing: ReturnType<typeof quote>; qty: number }) {
   return (
     <section className="rounded-2xl border border-line bg-card p-4">
       <h2 className="text-sm font-semibold">This build</h2>
@@ -583,7 +624,9 @@ function PriceCard({
         {pricing.lines.map((line) => (
           <li key={line.id} className="flex justify-between gap-4">
             <span className={line.amount == null ? "text-muted" : ""}>{line.label}</span>
-            <span className="tabular-nums">{line.amount == null ? "—" : formatInr(line.amount)}</span>
+            <span className="tabular-nums">
+              {line.amount == null ? "—" : formatInr(line.amount)}
+            </span>
           </li>
         ))}
       </ul>
@@ -645,7 +688,11 @@ function Proof({
       </section>
       <aside className="flex flex-col gap-4 lg:col-span-5">
         <div>
-          <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-1.5 text-sm font-medium text-muted">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-11 items-center gap-1.5 text-sm font-medium text-muted"
+          >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Keep editing
           </button>

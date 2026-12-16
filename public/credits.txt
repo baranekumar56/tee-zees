@@ -1,0 +1,5 @@
+Tshirt by Tabbuso (https://sketchfab.com/Tabbuso)
+https://sketchfab.com/3d-models/tshirt-5a21282b2e454d1696547148f617d3d0
+Licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Tee Zees adapted the mesh for browser rendering with quantized geometry,
+ambient occlusion, custom lighting, fit adjustments and print mapping.

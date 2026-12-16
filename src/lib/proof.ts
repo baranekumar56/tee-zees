@@ -11,12 +11,14 @@ export async function renderProofSheet(
   code: string,
   total: number,
 ): Promise<HTMLCanvasElement> {
-  await document.fonts.load("600 28px Fraunces");
+  await document.fonts.load("600 28px Fraunces").catch(() => []);
   const images = {} as Partial<Record<ZoneId, CanvasImageSource | null>>;
   await Promise.all(
     ZONE_LIST.map(async (zone) => {
       const slot = draft.slots[zone.id];
-      images[zone.id] = slot.sourceUrl ? await loadDisplayImage(slot.sourceUrl, slot.knockout) : null;
+      images[zone.id] = slot.sourceUrl
+        ? await loadDisplayImage(slot.sourceUrl, slot.knockout)
+        : null;
     }),
   );
   const color = getColor(draft.colorId);
@@ -28,8 +30,8 @@ export async function renderProofSheet(
   ctx.fillStyle = "#F3EEE6";
   ctx.fillRect(0, 0, sheet.width, sheet.height);
 
-  const front = renderView(product, draft, color.hex, color.dark, "front", images);
-  const back = renderView(product, draft, color.hex, color.dark, "back", images);
+  const front = await renderView(product, draft, color.hex, color.dark, "front", images);
+  const back = await renderView(product, draft, color.hex, color.dark, "back", images);
   const scale = 860 / LAYOUT_H;
   const dw = LAYOUT_W * scale;
   const dh = LAYOUT_H * scale;
@@ -41,23 +43,33 @@ export async function renderProofSheet(
   ctx.textAlign = "left";
   ctx.fillText("Tee Zees", 70, 1040);
   ctx.font = "500 22px Outfit, sans-serif";
-  ctx.fillText(`${code}  ·  ${product.name}  ·  ${color.name}  ·  ${draft.size}  ·  ${formatInr(total)}`, 280, 1036);
+  ctx.fillText(
+    `${code}  ·  ${product.name}  ·  ${color.name}  ·  ${draft.size}  ·  ${formatInr(total)}`,
+    280,
+    1036,
+  );
   ctx.font = "600 16px Outfit, sans-serif";
   ctx.fillStyle = "#564F47";
   ctx.textAlign = "center";
   ctx.fillText("FRONT", 70 + dw / 2, 56);
   ctx.fillText("BACK", sheet.width - 70 - dw / 2, 56);
+  ctx.font = "16px Outfit, sans-serif";
+  ctx.fillText(
+    "Adapted from Tshirt by Tabbuso · sketchfab.com/3d-models/5a21282b2e454d1696547148f617d3d0 · creativecommons.org/licenses/by/4.0/",
+    900,
+    1090,
+  );
   return sheet;
 }
 
-function renderView(
+async function renderView(
   product: Product,
   draft: Draft,
   color: string,
   dark: boolean,
   view: "front" | "back",
   images: Partial<Record<ZoneId, CanvasImageSource | null>>,
-): HTMLCanvasElement {
+): Promise<HTMLCanvasElement> {
   const canvas = document.createElement("canvas");
   canvas.width = LAYOUT_W;
   canvas.height = LAYOUT_H;
@@ -65,7 +77,7 @@ function renderView(
   if (!ctx) return canvas;
   ctx.fillStyle = "#E6DED0";
   ctx.fillRect(0, 0, LAYOUT_W, LAYOUT_H);
-  paintGarment({
+  await paintGarment({
     ctx,
     fit: product.fit,
     view,
