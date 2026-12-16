@@ -16,6 +16,9 @@ export function SiteHeader() {
           </span>
         </Link>
         <nav className="flex items-center gap-2 text-sm font-medium">
+          <Link to="/atelier" className="px-2 text-stamp">
+            Atelier
+          </Link>
           <a href="/#blanks" className="hidden h-11 items-center px-3 text-muted sm:flex">
             Blanks
           </a>

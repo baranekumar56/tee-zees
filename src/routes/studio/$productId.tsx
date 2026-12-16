@@ -1,3 +1,4 @@
+import { areas } from "@/lib/design";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Minus, Plus, Upload } from "lucide-react";
@@ -41,6 +42,11 @@ const SAMPLES = [
 
 function StudioPage() {
   const { productId } = Route.useParams();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
+  if (productId.startsWith("made-") && !ready) return <p className="p-6">Opening design…</p>;
   const product = getProduct(productId);
   if (!product) {
     return (
@@ -62,7 +68,7 @@ function StudioPage() {
 }
 
 function Studio({ productId }: { productId: string }) {
-  const product = getProduct(productId)!;
+  const [product] = useState(() => getProduct(productId)!);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [step, setStep] = useState<"build" | "proof">("build");
   const [orbit, setOrbit] = useState(true);
@@ -107,7 +113,7 @@ function Studio({ productId }: { productId: string }) {
     );
   }
 
-  const color = getColor(draft.colorId);
+  const color = getColor(draft.colorId, product.design);
   const pricing = quote(product, draft);
   const active = ZONE_LIST.find((zone) => zone.id === activeZone) ?? ZONE_LIST[0];
 
@@ -204,7 +210,8 @@ function Studio({ productId }: { productId: string }) {
           <div className="text-center">
             <p className="font-display text-xl leading-none">{product.name}</p>
             <p className="mt-1 text-sm text-muted">
-              {product.gsm} GSM · {step === "build" ? "Building" : "Proof"}
+              {product.design ? product.fabric : product.gsm + " GSM"} ·{" "}
+              {step === "build" ? "Building" : "Proof"}
             </p>
           </div>
           <p className="font-display text-xl tabular-nums">{formatInr(pricing.total)}</p>
@@ -273,6 +280,7 @@ function Studio({ productId }: { productId: string }) {
                   color={color.hex}
                   dark={color.dark}
                   fit={product.fit}
+                  design={product.design}
                   view={view}
                   slots={draft.slots}
                   guides={guides}
@@ -295,22 +303,24 @@ function Studio({ productId }: { productId: string }) {
             <section className="rounded-2xl border border-line bg-card p-4">
               <h2 className="text-sm font-semibold">Colour</h2>
               <div className="mt-3 flex flex-wrap gap-2">
-                {COLORS.map((swatch) => (
-                  <button
-                    key={swatch.id}
-                    type="button"
-                    aria-label={swatch.name}
-                    aria-pressed={draft.colorId === swatch.id}
-                    onClick={() => patch({ colorId: swatch.id })}
-                    className={cn(
-                      "size-11 rounded-full border",
-                      draft.colorId === swatch.id
-                        ? "border-ink ring-2 ring-ink ring-offset-2 ring-offset-card"
-                        : "border-line",
-                    )}
-                    style={{ backgroundColor: swatch.hex }}
-                  />
-                ))}
+                {(product.design ? [getColor("original", product.design), ...COLORS] : COLORS).map(
+                  (swatch) => (
+                    <button
+                      key={swatch.id}
+                      type="button"
+                      aria-label={swatch.name}
+                      aria-pressed={draft.colorId === swatch.id}
+                      onClick={() => patch({ colorId: swatch.id })}
+                      className={cn(
+                        "size-11 rounded-full border",
+                        draft.colorId === swatch.id
+                          ? "border-ink ring-2 ring-ink ring-offset-2 ring-offset-card"
+                          : "border-line",
+                      )}
+                      style={{ backgroundColor: swatch.hex }}
+                    />
+                  ),
+                )}
               </div>
               <p className="mt-3 text-sm text-muted">{color.name}</p>
               <h2 className="mt-5 text-sm font-semibold">Size</h2>
@@ -356,7 +366,9 @@ function Studio({ productId }: { productId: string }) {
             </section>
 
             <section className="rounded-2xl border border-line bg-card p-2">
-              {ZONE_LIST.map((zone) => {
+              {ZONE_LIST.filter(
+                (zone) => !product.design || areas(product.design, zone.view)[zone.id],
+              ).map((zone) => {
                 const slot = draft.slots[zone.id];
                 const open = zone.id === activeZone;
                 return (
@@ -660,7 +672,7 @@ function Proof({
   onBuy: () => Promise<void>;
 }) {
   const product = getProduct(productId)!;
-  const color = getColor(draft.colorId);
+  const color = getColor(draft.colorId, product.design);
   const pricing = quote(product, draft);
   const customer = draft.customer;
 
@@ -677,6 +689,7 @@ function Proof({
               color={color.hex}
               dark={color.dark}
               fit={product.fit}
+              design={product.design}
               view={side}
               slots={draft.slots}
               guides={false}
@@ -702,7 +715,9 @@ function Proof({
           </p>
         </div>
         <ul className="divide-y divide-line border-y border-line text-sm">
-          {ZONE_LIST.map((zone) => (
+          {ZONE_LIST.filter(
+            (zone) => !product.design || areas(product.design, zone.view)[zone.id],
+          ).map((zone) => (
             <li key={zone.id} className="flex justify-between gap-4 py-2.5">
               <span>{zone.label}</span>
               <span className="truncate text-muted">{placedFileName(draft, zone.id)}</span>

@@ -1,3 +1,4 @@
+import { preset, savedDesigns, type Design } from "./design";
 import type { FitId } from "@/lib/types";
 
 export type ShirtColor = {
@@ -8,6 +9,7 @@ export type ShirtColor = {
 };
 
 export type Product = {
+  design?: Design;
   id: string;
   name: string;
   fit: FitId;
@@ -26,7 +28,26 @@ export const COLORS: ShirtColor[] = [
   { id: "sage", name: "Studio sage", hex: "#6E8B74", dark: false },
 ];
 
+export function madeProduct(id: string, design: Design): Product {
+  return {
+    id,
+    design,
+    name: design.name,
+    fit: "heavy",
+    gsm: 200,
+    fabric: design.fabric,
+    basePrice: design.price,
+    defaultColorId: "original",
+    summary: design.style + " · " + design.pattern + " · Custom print",
+  };
+}
+// Designs checked into the catalog ship with the storefront on the next build.
+const designs = import.meta.glob<Design>("../catalog/*.json", { eager: true, import: "default" });
 export const PRODUCTS: Product[] = [
+  ...Object.entries(designs).map(([path, d]) =>
+    madeProduct("style-" + path.split("/").pop()!.slice(0, -5), d),
+  ),
+  madeProduct("striped-polo", preset("Striped polo")),
   {
     id: "everyday-crew",
     name: "Everyday Crew",
@@ -60,9 +81,20 @@ export const PRODUCTS: Product[] = [
 ];
 
 export function getProduct(id: string): Product | undefined {
-  return PRODUCTS.find((product) => product.id === id);
+  const item = PRODUCTS.find((product) => product.id === id);
+  if (item) return item;
+  const d = savedDesigns()[id];
+  if (id.startsWith("made-") && d) return madeProduct(id, d);
+  return undefined;
 }
 
-export function getColor(id: string): ShirtColor {
+export function getColor(id: string, design?: Design): ShirtColor {
+  if (id === "original" && design)
+    return {
+      id,
+      name: "Original",
+      hex: design.base,
+      dark: parseInt(design.base.slice(1, 3), 16) < 135,
+    };
   return COLORS.find((color) => color.id === id) ?? COLORS[0];
 }

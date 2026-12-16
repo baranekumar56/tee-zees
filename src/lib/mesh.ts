@@ -4,7 +4,7 @@ export const W = 900,
   H = 1060;
 const stride = 9;
 
-async function fetchMesh(path = "/tshirt.mesh.gz") {
+export async function fetchMesh(path = "/tshirt.mesh.gz") {
   const response = await fetch(path);
   if (!response.ok) throw new Error("Model unavailable");
   const data = await response.arrayBuffer();

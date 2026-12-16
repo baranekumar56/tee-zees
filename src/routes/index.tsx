@@ -1,3 +1,5 @@
+import { savedDesigns } from "@/lib/design";
+import { madeProduct, getColor, type Product } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -41,7 +43,7 @@ function Hero() {
   const [orbit, setOrbit] = useState(true);
   const [view, setView] = useState<"front" | "back">("front");
   const [slots, setSlots] = useState(emptySlots);
-  const heavy = PRODUCTS[1];
+  const heavy = PRODUCTS.find((p) => p.id === "heavy-street")!;
   const color = COLORS.find((item) => item.id === "black") ?? COLORS[0];
 
   useEffect(() => {
@@ -179,18 +181,22 @@ function filled(
 }
 
 function Blanks() {
+  const [local, setLocal] = useState<Product[]>([]);
+  useEffect(() => {
+    setLocal(Object.entries(savedDesigns()).map(([id, d]) => madeProduct(id, d)));
+  }, []);
+
   return (
     <section id="blanks" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="max-w-2xl">
         <h2 className="font-display text-4xl">The blanks</h2>
         <p className="mt-3 text-muted">
-          Three cuts, five colours, one price from XS to XXL. The builder uses the same shirt you
-          just picked — colour and all — when it makes the proof.
+          Choose a style, upload your artwork and check the fit of each print in 3D.
         </p>
       </div>
       <div className="mt-8 grid gap-4 lg:grid-cols-3">
-        {PRODUCTS.map((product) => {
-          const color = COLORS.find((item) => item.id === product.defaultColorId) ?? COLORS[0];
+        {[...local, ...PRODUCTS].map((product) => {
+          const color = getColor(product.defaultColorId, product.design);
           return (
             <Link
               key={product.id}
@@ -203,6 +209,7 @@ function Blanks() {
                   color={color.hex}
                   dark={color.dark}
                   fit={product.fit}
+                  design={product.design}
                   view="front"
                   slots={emptySlots()}
                   guides={false}
@@ -219,7 +226,7 @@ function Blanks() {
                 </div>
                 <p className="text-sm text-muted">{product.summary}</p>
                 <p className="text-sm">
-                  {product.gsm} GSM · {product.fabric}
+                  {product.design ? "Atelier" : product.gsm + " GSM"} · {product.fabric}
                 </p>
                 <div className="mt-auto flex items-center justify-between pt-2">
                   <span className="flex gap-1.5" aria-hidden="true">

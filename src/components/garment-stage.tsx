@@ -8,6 +8,7 @@ import type { FitId, ShirtView, Slot, ZoneId } from "@/lib/types";
 import { ZONE_LIST } from "@/lib/types";
 
 type Props = {
+  design?: import("@/lib/design").Design;
   color: string;
   dark: boolean;
   fit: FitId;
@@ -28,6 +29,7 @@ const HIT_ORDER: Record<ShirtView, ZoneId[]> = {
 };
 
 export function GarmentStage({
+  design,
   color,
   dark,
   fit,
@@ -47,7 +49,7 @@ export function GarmentStage({
   const atlas = useRef<Uint8ClampedArray | null>(null);
   useLayoutEffect(() => {
     atlas.current = null;
-  }, [slots]);
+  }, [slots, design]);
   const platesRef = useRef<Partial<Record<ZoneId, Plate>>>({});
   const imagesRef = useRef<Partial<Record<ZoneId, CanvasImageSource | null>>>({});
   const slotsRef = useRef(slots);
@@ -113,6 +115,7 @@ export function GarmentStage({
         void paintGarment({
           ctx,
           fit,
+          design,
           view,
           color,
           dark,
@@ -121,7 +124,7 @@ export function GarmentStage({
           guides: guides && !orbit,
           pose: orbit ? pose : undefined,
           atlas: orbit
-            ? (atlas.current ??= printAtlas(imagesRef.current, slotsRef.current))
+            ? (atlas.current ??= printAtlas(imagesRef.current, slotsRef.current, design))
             : undefined,
           activeZone,
         })
@@ -138,7 +141,7 @@ export function GarmentStage({
           }),
     );
     return () => cancelAnimationFrame(frame);
-  }, [activeZone, color, dark, fit, guides, slots, tick, view, orbit, pose]);
+  }, [activeZone, color, dark, fit, guides, slots, tick, view, orbit, pose, design]);
 
   function toPoint(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();

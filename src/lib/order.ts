@@ -23,9 +23,7 @@ export type Quote = {
 };
 
 export function quote(product: Product, draft: Draft): Quote {
-  const lines: QuoteLine[] = [
-    { id: "base", label: product.name, amount: product.basePrice },
-  ];
+  const lines: QuoteLine[] = [{ id: "base", label: product.name, amount: product.basePrice }];
   let printCount = 0;
   for (const zone of ZONE_LIST) {
     const placed = Boolean(draft.slots[zone.id].sourceUrl);
@@ -56,8 +54,13 @@ export function makeOrderCode(): string {
   return code;
 }
 
-export function buildOrderMessage(product: Product, draft: Draft, code: string, total: number): string {
-  const color = getColor(draft.colorId);
+export function buildOrderMessage(
+  product: Product,
+  draft: Draft,
+  code: string,
+  total: number,
+): string {
+  const color = getColor(draft.colorId, product.design);
   const prints = ZONE_LIST.map((zone) => {
     const slot = draft.slots[zone.id];
     const name = slot.sourceUrl ? (slot.fileName ?? "custom image") : "no print";

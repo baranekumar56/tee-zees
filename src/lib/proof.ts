@@ -21,7 +21,7 @@ export async function renderProofSheet(
         : null;
     }),
   );
-  const color = getColor(draft.colorId);
+  const color = getColor(draft.colorId, product.design);
   const sheet = document.createElement("canvas");
   sheet.width = 1800;
   sheet.height = 1120;
@@ -80,6 +80,7 @@ async function renderView(
   await paintGarment({
     ctx,
     fit: product.fit,
+    design: product.design,
     view,
     color,
     dark,

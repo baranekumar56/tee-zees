@@ -108,3 +108,338 @@
   font-display: swap;
   src: url("@fontsource-variable/fraunces/files/fraunces-latin-full-italic.woff2");
 }
+
+.atelier {
+  background: #faf8f4;
+  font-size: 14px;
+  --line: #dedad1;
+  --red: #a63225;
+  accent-color: var(--red);
+}
+.at-head,
+.at-bar,
+.at-row,
+.at-layer,
+.at-color,
+.at-note,
+.at-switch,
+.at-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.at-head {
+  height: 66px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.atelier button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  border-radius: 9px;
+  padding: 9px 11px;
+  min-height: 38px;
+}
+.atelier button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.7;
+}
+.atelier button:hover {
+  background: #eee8df;
+}
+.atelier button:disabled {
+  opacity: 0.35;
+}
+.atelier button[aria-pressed="true"] {
+  background: #f6e2da;
+  color: var(--red);
+}
+.atelier .at-primary,
+.atelier .at-primary:hover,
+.at-switch button[aria-pressed="true"] {
+  background: #211e1a;
+  color: white;
+}
+.at-outline {
+  border: 1px solid var(--line);
+}
+.at-grid {
+  display: grid;
+  grid-template-columns: 92px 1fr 322px;
+  height: calc(100dvh - 66px);
+}
+.at-tools,
+.at-settings {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.at-tools {
+  padding: 14px 7px;
+  border-right: 1px solid var(--line);
+}
+.at-tools button {
+  flex-direction: column;
+  width: 100%;
+  font-size: 12px;
+  margin-bottom: 4px;
+  padding: 12px 0;
+}
+.at-tools button svg {
+  width: 21px;
+  height: 21px;
+}
+.at-stage {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(ellipse at 45% 34%, #faf8f4, #e6e1d8);
+  padding: 16px 18px 22px;
+}
+.at-bar {
+  justify-content: space-between;
+  width: 100%;
+}
+.at-switch,
+.at-bar > div + div {
+  background: #fffcf8da;
+  border: 1px solid #fff;
+  border-radius: 12px;
+  gap: 2px;
+  padding: 3px;
+}
+.at-model {
+  position: relative;
+  min-height: 0;
+  aspect-ratio: 900/1060;
+  height: 100%;
+  max-width: 100%;
+  margin: auto;
+}
+.at-model canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  object-fit: contain;
+}
+.at-tip {
+  text-align: center;
+  font-size: 13px;
+  color: #62594f;
+}
+.at-settings {
+  padding: 20px 20px 90px;
+  border-left: 1px solid var(--line);
+}
+.atelier select,
+.at-settings input:not([type="range"], [type="checkbox"], [type="color"], [type="file"]) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: white;
+  max-width: 100%;
+}
+.at-settings input.at-name {
+  font:
+    600 23px Fraunces,
+    serif;
+  width: 100%;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.at-row {
+  justify-content: space-between;
+  margin: 14px 0;
+}
+.at-row select,
+.at-row input {
+  max-width: 164px;
+}
+.at-row input[type="number"] {
+  width: 100px;
+}
+.at-row input[type="file"] {
+  font-size: 12px;
+}
+.at-row input::file-selector-button {
+  background: #ede6db;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.at-tabs {
+  border-bottom: 1px solid var(--line);
+  gap: 0;
+  justify-content: space-between;
+}
+.at-tabs button {
+  padding: 9px 6px;
+  border-radius: 0;
+  color: #716658;
+  font-size: 13px;
+}
+.at-tabs button[aria-pressed="true"] {
+  background: transparent;
+  border-bottom: 2px solid;
+}
+.at-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #867966;
+  margin: 22px 0 12px;
+}
+.at-field {
+  display: block;
+  margin: 14px 0;
+}
+.at-field span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.at-field b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: #eee9e0;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.at-field input {
+  width: 100%;
+  height: 5px;
+  cursor: pointer;
+}
+.at-color {
+  cursor: pointer;
+  margin: 8px 0;
+}
+.at-color input {
+  width: 35px;
+  height: 34px;
+  cursor: pointer;
+}
+.at-color span {
+  margin-left: auto;
+  color: #746c62;
+  font: 12px monospace;
+}
+.at-layer {
+  border-bottom: 1px solid var(--line);
+  min-height: 42px;
+  padding: 0 6px;
+}
+.at-layer button {
+  padding: 5px;
+  justify-content: start;
+}
+.at-layer.active {
+  background: #f8e6e2;
+}
+.at-note {
+  position: fixed;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #26221f;
+  color: #fff;
+  box-shadow: 0 3px 20px #211b151a;
+  padding: 12px 20px;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 95%;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.at-note a {
+  color: #ffd5aa;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 850px) {
+  .at-grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .at-head {
+    padding: 0 8px;
+    gap: 4px;
+    height: 56px;
+  }
+  .at-head h1 {
+    display: none;
+  }
+  .at-head button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .at-head a {
+    font-size: 16px;
+  }
+  .at-tools {
+    display: flex;
+    overflow-x: auto;
+    flex: none;
+    padding: 3px;
+    gap: 2px;
+  }
+  .at-tools button {
+    min-width: 65px;
+    margin: 0;
+    padding: 6px 0;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .at-stage {
+    height: 55dvh;
+    min-height: 365px;
+    padding: 8px 12px;
+  }
+  .at-settings {
+    overflow: visible;
+  }
+  .at-tip {
+    font-size: 12px;
+  }
+  .at-model {
+    height: auto;
+    max-height: calc(100% - 74px);
+    width: auto;
+    max-width: 100%;
+  }
+  .at-model canvas {
+    display: block;
+  }
+  .at-note {
+    bottom: 4px;
+  }
+}
+@media (max-width: 560px) {
+  .at-tools {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+  }
+  .at-tools button {
+    flex-direction: row;
+    min-width: 0;
+    padding: 4px 0;
+    min-height: 34px;
+  }
+  .at-tools button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .at-stage {
+    height: 51dvh;
+  }
+}

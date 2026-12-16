@@ -1,3 +1,4 @@
+import { areas, type Design } from "./design";
 import { surface, type Pose } from "./mesh";
 import type { FitId, ShirtView, Slot, ZoneId } from "@/lib/types";
 
@@ -11,6 +12,7 @@ export type Plate = { x: number; y: number; w: number; h: number };
 type PaintSlot = Pick<Slot, "fit" | "scale" | "rotate" | "ox" | "oy">;
 
 export type PaintInput = {
+  design?: Design;
   pose?: Pose;
   atlas?: Uint8ClampedArray;
   ctx: CanvasRenderingContext2D;
@@ -35,13 +37,17 @@ function platesFor(view: ShirtView) {
       : { back: { x: 264, y: 200, w: 372, h: 482 } };
   return plates;
 }
-export function printAtlas(images: PaintInput["images"], slots: PaintInput["slots"]) {
+export function printAtlas(
+  images: PaintInput["images"],
+  slots: PaintInput["slots"],
+  design?: Design,
+) {
   const layer = document.createElement("canvas");
   layer.width = LAYOUT_W;
   layer.height = LAYOUT_H * 2;
   const ink = layer.getContext("2d", { willReadFrequently: true })!;
   for (const side of ["front", "back"] as const) {
-    const plates = platesFor(side);
+    const plates = design ? areas(design, side) : platesFor(side);
     for (const [id, plate] of Object.entries(plates) as [ZoneId, Plate][]) {
       const image = images[id];
       if (image) drawPlateImage(ink, plate, image, slots[id]);
@@ -52,6 +58,20 @@ export function printAtlas(images: PaintInput["images"], slots: PaintInput["slot
 }
 export async function paintGarment(input: PaintInput) {
   const { ctx, view, fit, images, color, pose } = input;
+  if (input.design) {
+    const { renderDesign } = await import("./tailor");
+    const plates = areas(input.design, view);
+    const art = input.atlas ?? printAtlas(images, input.slots, input.design);
+    await renderDesign(
+      ctx,
+      input.design,
+      pose ?? { yaw: view === "front" ? 0 : Math.PI, pitch: 0, roll: 0, moving: false },
+      color,
+      art,
+    );
+    if (input.guides) drawGuides(ctx, plates, input.activeZone);
+    return plates;
+  }
   const fitWidth = fit === "classic" ? 0.93 : fit === "drop" ? 1.04 : 1;
   const fitHeight = fit === "drop" ? 0.95 : 1;
   const { shade, texel, w, h } = await surface(view, pose, fitWidth, fitHeight);
