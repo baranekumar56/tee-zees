@@ -46,14 +46,18 @@ export function GarmentStage({
   const initial = { yaw: view === "back" ? Math.PI : 0, pitch: 0, roll: 0, moving: false };
   const [pose, setPose] = useState<Pose>(initial);
   const pointer = useRef<{ id: number; x: number; y: number; start: Pose } | null>(null);
-  const atlas = useRef<Uint8ClampedArray | null>(null);
+  const atlas = useRef<ReturnType<typeof printAtlas>>(undefined);
   useLayoutEffect(() => {
-    atlas.current = null;
-  }, [slots, design]);
+    atlas.current = undefined;
+  }, [slots, design, fit]);
   const platesRef = useRef<Partial<Record<ZoneId, Plate>>>({});
   const imagesRef = useRef<Partial<Record<ZoneId, CanvasImageSource | null>>>({});
   const slotsRef = useRef(slots);
   const seq = useRef(0);
+  const buffer = useRef<HTMLCanvasElement | null>(null);
+  const busy = useRef(false);
+  const queued = useRef<(() => void) | null>(null);
+  const rotating = useRef(false);
   const dragRef = useRef<{
     id: ZoneId;
     x: number;
@@ -79,6 +83,11 @@ export function GarmentStage({
   useEffect(() => {
     let cancel = false;
     const current = slotsRef.current;
+    if (
+      !ZONE_LIST.some((z) => current[z.id].sourceUrl) &&
+      !Object.values(imagesRef.current).some(Boolean)
+    )
+      return;
     void Promise.all(
       ZONE_LIST.map(async (zone) => {
         const slot = current[zone.id];
@@ -95,7 +104,7 @@ export function GarmentStage({
       const next: Partial<Record<ZoneId, CanvasImageSource | null>> = {};
       for (const [id, image] of pairs) next[id] = image;
       imagesRef.current = next;
-      atlas.current = null;
+      atlas.current = undefined;
       setTick((value) => value + 1);
     });
     return () => {
@@ -105,42 +114,61 @@ export function GarmentStage({
 
   useLayoutEffect(() => {
     const token = ++seq.current;
-    const canvas = document.createElement("canvas");
-    canvas.width = LAYOUT_W;
-    canvas.height = LAYOUT_H;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const frame = requestAnimationFrame(
-      () =>
-        void paintGarment({
-          ctx,
-          fit,
-          design,
-          view,
-          color,
-          dark,
-          images: imagesRef.current,
-          slots: slotsRef.current,
-          guides: guides && !orbit,
-          pose: orbit ? pose : undefined,
-          atlas: orbit
-            ? (atlas.current ??= printAtlas(imagesRef.current, slotsRef.current, design))
-            : undefined,
-          activeZone,
+    rotating.current = orbit && pose.moving;
+    // Keep one paint in flight. Pointer events replace the waiting frame.
+    const paint = () => {
+      const canvas = (buffer.current ??= document.createElement("canvas"));
+      if (canvas.width !== LAYOUT_W) {
+        canvas.width = LAYOUT_W;
+        canvas.height = LAYOUT_H;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      busy.current = true;
+      ctx.clearRect(0, 0, LAYOUT_W, LAYOUT_H);
+      void paintGarment({
+        ctx,
+        fit,
+        design,
+        view,
+        color,
+        dark,
+        images: imagesRef.current,
+        slots: slotsRef.current,
+        guides: guides && !orbit,
+        pose: orbit ? pose : undefined,
+        atlas: orbit
+          ? (atlas.current ??= printAtlas(imagesRef.current, slotsRef.current, design, fit))
+          : undefined,
+        activeZone,
+      })
+        .then((plates) => {
+          if ((seq.current !== token && !(pose.moving && rotating.current)) || !canvasRef.current)
+            return;
+          platesRef.current = plates;
+          const target = canvasRef.current.getContext("2d")!;
+          target.clearRect(0, 0, LAYOUT_W, LAYOUT_H);
+          target.drawImage(canvas, 0, 0);
+          setStatus("");
         })
-          .then((plates) => {
-            if (seq.current !== token || !canvasRef.current) return;
-            platesRef.current = plates;
-            const target = canvasRef.current.getContext("2d")!;
-            target.clearRect(0, 0, LAYOUT_W, LAYOUT_H);
-            target.drawImage(canvas, 0, 0);
-            setStatus("");
-          })
-          .catch(() => {
-            if (seq.current === token) setStatus("Couldn’t load the garment. Reload to try again.");
-          }),
-    );
-    return () => cancelAnimationFrame(frame);
+        .catch(() => {
+          if (seq.current === token) setStatus("Couldn’t load the garment. Reload to try again.");
+        })
+        .finally(() => {
+          busy.current = false;
+          const next = queued.current;
+          queued.current = null;
+          next?.();
+        });
+    };
+    const frame = requestAnimationFrame(() => {
+      if (busy.current) queued.current = paint;
+      else paint();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      queued.current = null;
+    };
   }, [activeZone, color, dark, fit, guides, slots, tick, view, orbit, pose, design]);
 
   function toPoint(event: React.PointerEvent<HTMLCanvasElement>) {

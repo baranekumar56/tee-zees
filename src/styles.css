@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f3eee6;
-  --color-paper-deep: #e6ded0;
-  --color-card: #fffcf8;
-  --color-ink: #1c1915;
-  --color-muted: #564f47;
-  --color-line: #e0d6c8;
-  --color-stamp: #b12e26;
-  --color-stamp-soft: #f8e6e2;
+  --color-paper: #fafafb;
+  --color-paper-deep: #e9ebef;
+  --color-card: #ffffff;
+  --color-ink: #14151b;
+  --color-muted: #606371;
+  --color-line: #e3e4e9;
+  --color-stamp: #3545db;
+  --color-stamp-soft: #eceeff;
   --color-on-stamp: #fff8f4;
   --font-sans: "Outfit", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
@@ -110,11 +110,11 @@
 }
 
 .atelier {
-  background: #faf8f4;
+  background: #ffffff;
   font-size: 14px;
-  --line: #dedad1;
-  --red: #a63225;
-  accent-color: var(--red);
+  --line: var(--color-line);
+  --accent: var(--color-stamp);
+  accent-color: var(--accent);
 }
 .at-head,
 .at-bar,
@@ -149,19 +149,19 @@
   stroke-width: 1.7;
 }
 .atelier button:hover {
-  background: #eee8df;
+  background: var(--color-paper-deep);
 }
 .atelier button:disabled {
   opacity: 0.35;
 }
 .atelier button[aria-pressed="true"] {
-  background: #f6e2da;
-  color: var(--red);
+  background: var(--color-stamp-soft);
+  color: var(--accent);
 }
 .atelier .at-primary,
 .atelier .at-primary:hover,
 .at-switch button[aria-pressed="true"] {
-  background: #211e1a;
+  background: var(--color-ink);
   color: white;
 }
 .at-outline {
@@ -197,7 +197,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: radial-gradient(ellipse at 45% 34%, #faf8f4, #e6e1d8);
+  background: radial-gradient(ellipse at 45% 34%, #ffffff, #dfe3ed);
   padding: 16px 18px 22px;
 }
 .at-bar {
@@ -206,7 +206,7 @@
 }
 .at-switch,
 .at-bar > div + div {
-  background: #fffcf8da;
+  background: #ffffffda;
   border: 1px solid #fff;
   border-radius: 12px;
   gap: 2px;
@@ -229,7 +229,7 @@
 .at-tip {
   text-align: center;
   font-size: 13px;
-  color: #62594f;
+  color: var(--color-muted);
 }
 .at-settings {
   padding: 20px 20px 90px;
@@ -267,7 +267,7 @@
   font-size: 12px;
 }
 .at-row input::file-selector-button {
-  background: #ede6db;
+  background: var(--color-paper-deep);
   padding: 8px;
   border-radius: 6px;
   cursor: pointer;
@@ -280,7 +280,7 @@
 .at-tabs button {
   padding: 9px 6px;
   border-radius: 0;
-  color: #716658;
+  color: var(--color-muted);
   font-size: 13px;
 }
 .at-tabs button[aria-pressed="true"] {
@@ -292,7 +292,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: #867966;
+  color: var(--color-muted);
   margin: 22px 0 12px;
 }
 .at-field {
@@ -307,7 +307,7 @@
 .at-field b {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  background: #eee9e0;
+  background: var(--color-paper-deep);
   padding: 2px 9px;
   border-radius: 6px;
   font-size: 13px;
@@ -328,7 +328,7 @@
 }
 .at-color span {
   margin-left: auto;
-  color: #746c62;
+  color: var(--color-muted);
   font: 12px monospace;
 }
 .at-layer {
@@ -441,5 +441,76 @@
   }
   .at-stage {
     height: 51dvh;
+  }
+}
+
+.campaign {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(110deg, #2634ce, #5166ff);
+  color: white;
+  padding: clamp(30px, 3.3vw, 62px) 5%;
+}
+.campaign:before {
+  content: "";
+  position: absolute;
+  inset: -100% -15% -100% 30%;
+  background: repeating-radial-gradient(
+    circle at 55% 50%,
+    transparent 0 24px,
+    #ffffff35 25px 26px,
+    transparent 27px 43px
+  );
+}
+.campaign h2 {
+  font-size: clamp(44px, 5.6vw, 96px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  margin: 14px 0 28px;
+}
+.campaign i {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+.campaign img {
+  position: absolute;
+  right: 6%;
+  top: -8%;
+  height: 145%;
+  transform: rotate(12deg);
+  filter: drop-shadow(8px 15px 14px #0a103766);
+}
+.product-shot {
+  background: #e2e9f2;
+  padding: 13% 7% 4%;
+}
+.group:nth-child(4n + 2) .product-shot {
+  background: #ece7e0;
+}
+.group:nth-child(4n + 3) .product-shot {
+  background: #e4e5ea;
+}
+.group:nth-child(4n) .product-shot {
+  background: #dfe9e3;
+}
+@media (max-width: 760px) {
+  .campaign h2 {
+    font-size: clamp(36px, 7vw, 54px);
+    max-width: 45%;
+  }
+  .campaign img {
+    height: auto;
+    width: 57%;
+    right: -8%;
+    top: 15%;
+  }
+  .campaign p {
+    font-size: 10px;
+  }
+  .product-shot {
+    padding-top: 23%;
   }
 }

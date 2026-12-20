@@ -1,259 +1,312 @@
 import { savedDesigns } from "@/lib/design";
-import { madeProduct, getColor, type Product } from "@/lib/catalog";
-import { cn } from "@/lib/cn";
-import { useEffect, useState } from "react";
+import { madeProduct, getColor, type Product, PRODUCTS, teeReady } from "@/lib/catalog";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GarmentStage } from "@/components/garment-stage";
-import { SiteHeader } from "@/components/site-header";
-import { COLORS, PRODUCTS } from "@/lib/catalog";
 import { formatInr } from "@/lib/format";
-import { makeHillsPrint, makeMarkPrint, makeSunPrint } from "@/lib/imaging";
-import { emptySlots, ZONE_LIST, type Slot } from "@/lib/types";
+import { emptySlots, ZONE_LIST } from "@/lib/types";
+import { ArrowUpRight, Search, X } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): { mode?: "studio" } =>
+    s.mode === "studio" ? { mode: "studio" } : {},
   component: Home,
 });
 
-function Home() {
+function Preview({ product, back = false }: { product: Product; back?: boolean }) {
+  const color = getColor(product.defaultColorId, product.design);
+  const [slots] = useState(emptySlots);
+  const frame = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!frame.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, []);
+  if (
+    [
+      "uv-hoodie",
+      "binarycloth-tee",
+      "striped-polo",
+      "heavy-street",
+      "everyday-crew",
+      "drop-studio",
+    ].includes(product.id)
+  )
+    return (
+      <img
+        className="garment-frame"
+        width="900"
+        height="1060"
+        src={`/previews/${product.id}-${back ? "back" : "front"}.webp`}
+        alt={product.name + " in " + color.name}
+      />
+    );
+  if (!ready) return <div ref={frame} className="garment-frame" />;
   return (
-    <div className="min-h-screen">
-      <SiteHeader />
-      <main>
-        <Hero />
-        <Blanks />
-        <Plates />
-        <Close />
-      </main>
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="font-display text-lg text-ink">
-            Tee <span className="italic">Zees</span>
-          </p>
-          <p>Made to order. Proof first, then UPI on WhatsApp.</p>
-          <a className="underline" href="/credits.txt">
-            Model by Tabbuso · CC BY 4.0
-          </a>
-        </div>
-      </footer>
-    </div>
+    <GarmentStage
+      color={color.hex}
+      dark={color.dark}
+      fit={product.fit}
+      design={product.design}
+      view={back ? "back" : "front"}
+      slots={slots}
+      guides={false}
+      activeZone={null}
+      label={product.name + " in " + color.name}
+    />
   );
 }
 
-function Hero() {
-  const [orbit, setOrbit] = useState(true);
-  const [view, setView] = useState<"front" | "back">("front");
-  const [slots, setSlots] = useState(emptySlots);
-  const heavy = PRODUCTS.find((p) => p.id === "heavy-street")!;
-  const color = COLORS.find((item) => item.id === "black") ?? COLORS[0];
-
+function Details({ product, close }: { product: Product; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [back, setBack] = useState(false);
   useEffect(() => {
-    let live = true;
-    void (async () => {
-      const [sun, mark, hills] = await Promise.all([
-        makeSunPrint(),
-        makeMarkPrint("#F3EEE6"),
-        makeHillsPrint(),
-      ]);
-      if (!live) return;
-      setSlots((current) => ({
-        ...current,
-        chest: filled(current.chest, sun, "Sun"),
-        leftShoulder: filled(current.leftShoulder, mark, "Mark", 0.92),
-        rightShoulder: filled(current.rightShoulder, mark, "Mark", 0.92),
-        back: filled(current.back, hills, "Hills"),
-      }));
-    })();
-    return () => {
-      live = false;
-    };
+    dialog.current?.showModal();
   }, []);
-
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-12">
-      <div className="lg:col-span-6">
-        <p className="text-sm font-semibold tracking-wide text-stamp">Print studio</p>
-        <h1 className="mt-3 font-display text-5xl leading-none text-ink sm:text-6xl">
-          See the tee before you pay for it.
-        </h1>
-        <p className="mt-5 max-w-xl text-lg text-muted">
-          Upload your artwork and see how it follows the folds of the shirt. Adjust each print,
-          review both sides, then order on WhatsApp and pay by UPI.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+    <dialog
+      ref={dialog}
+      onClose={close}
+      aria-labelledby="detail"
+      className="m-auto w-[92vw] max-w-2xl rounded-3xl bg-card text-ink backdrop:bg-black/50"
+    >
+      <button
+        aria-label="Close"
+        className="absolute top-4 right-4 z-10 rounded-full bg-card p-2"
+        onClick={close}
+      >
+        <X />
+      </button>
+      <div className="grid items-center sm:grid-cols-2">
+        <div className="bg-paper-deep p-5 text-center">
+          <div className="mx-auto max-w-56">
+            <Preview product={product} back={back} />
+          </div>
+          <button className="rounded-full bg-card px-4 py-2 text-sm" onClick={() => setBack(!back)}>
+            Show {back ? "front" : "back"}
+          </button>
+        </div>
+        <div className="p-7">
+          <h2 id="detail" className="font-display text-3xl">
+            {product.name}
+          </h2>
+          <p className="my-3 text-muted">{product.summary}</p>
+          <p>
+            {product.fabric} · From {formatInr(product.basePrice)}
+          </p>
           <Link
+            className="mt-6 flex items-center justify-between rounded-xl bg-stamp px-5 py-3 text-on-stamp"
             to="/studio/$productId"
-            params={{ productId: heavy.id }}
-            className="inline-flex h-12 items-center rounded-xl bg-stamp px-5 text-sm font-semibold text-on-stamp"
+            params={{ productId: product.id }}
           >
-            Start on Heavy Street
+            Customize <ArrowUpRight />
           </Link>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function SportPreview() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="mt-8 rounded-2xl bg-paper-deep p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold tracking-widest text-muted uppercase">Preview only</p>
+          <h3 className="text-xl font-semibold">Sporty Tee</h3>
           <a
-            href="#blanks"
-            className="inline-flex h-12 items-center rounded-xl border border-line bg-card px-5 text-sm font-semibold"
+            className="text-sm underline"
+            href="https://sketchfab.com/3d-models/men-regular-apparel-fit-sporty-t-shirt-4d055bb8c1e04549a4b2dac7b27ebb2c"
           >
-            See the blanks
+            BINARYCLOTH on Sketchfab
           </a>
         </div>
-        <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
-          <div>
-            <dt className="text-sm text-muted">Blanks from</dt>
-            <dd className="font-display text-2xl tabular-nums">{formatInr(599)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted">Print plates</dt>
-            <dd className="font-display text-2xl">4</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted">Payment</dt>
-            <dd className="font-display text-2xl">UPI</dd>
-          </div>
-        </dl>
+        <button
+          className="rounded-full bg-ink px-5 py-3 text-sm text-card"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Close preview" : "View in 3D"}
+        </button>
       </div>
-      <div className="lg:col-span-6">
-        <div className="stage-well px-4 pb-5 pt-4 sm:px-8">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-sm font-medium">Ink black</p>
-            <div className="flex rounded-xl bg-card p-1">
-              <button
-                type="button"
-                aria-pressed={orbit}
-                className={cn(
-                  "h-10 rounded-lg px-3 text-sm font-semibold",
-                  orbit ? "bg-ink text-card" : "text-muted",
-                )}
-                onClick={() => setOrbit(true)}
-              >
-                3D
-              </button>
-              {(["front", "back"] as const).map((side) => (
-                <button
-                  key={side}
-                  type="button"
-                  aria-pressed={!orbit && view === side}
-                  onClick={() => {
-                    setOrbit(false);
-                    setView(side);
-                  }}
-                  className={
-                    !orbit && view === side
-                      ? "h-10 rounded-lg bg-ink px-4 text-sm font-semibold text-card"
-                      : "h-10 rounded-lg px-4 text-sm font-semibold text-muted"
-                  }
-                >
-                  {side === "front" ? "Front" : "Back"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mx-auto max-w-sm">
-            <GarmentStage
-              key={orbit ? "orbit" : "edit"}
-              orbit={orbit}
-              color={color.hex}
-              dark={color.dark}
-              fit={heavy.fit}
-              view={view}
-              slots={slots}
-              guides={false}
-              activeZone={null}
-              label="Sample Heavy Street tee with studio prints composited on the shirt"
-            />
-          </div>
-          <p className="mt-2 text-center text-sm text-muted">
-            {orbit
-              ? "Drag the shirt to see your design from every angle."
-              : "Your image follows the folds of the fabric."}
-          </p>
-        </div>
-      </div>
+      {open && (
+        <iframe
+          className="mt-4 h-96 w-full rounded-xl"
+          title="BINARYCLOTH Sporty Tee"
+          allowFullScreen
+          src="https://sketchfab.com/models/4d055bb8c1e04549a4b2dac7b27ebb2c/embed?autostart=1"
+        />
+      )}
     </section>
   );
 }
-
-function filled(
-  slot: Slot,
-  sourceUrl: string,
-  fileName: string,
-  scale = 1,
-  fit: Slot["fit"] = "contain",
-): Slot {
-  return { ...slot, sourceUrl, fileName, scale, fit, knockout: false };
-}
-
-function Blanks() {
+function Home() {
+  const studio = Route.useSearch().mode === "studio";
   const [local, setLocal] = useState<Product[]>([]);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All styles");
+  const [selected, select] = useState<Product>();
   useEffect(() => {
     setLocal(Object.entries(savedDesigns()).map(([id, d]) => madeProduct(id, d)));
   }, []);
-
+  const preview =
+    !studio &&
+    !teeReady &&
+    ["All styles", "Tees"].includes(category) &&
+    "sporty tee binarycloth".includes(query.trim().toLowerCase());
+  const products = [...local, ...PRODUCTS].filter(
+    (p) =>
+      (category === "All styles" ||
+        category === (p.design ? "Atelier" : p.fit === "uv-hoodie" ? "Hoodies" : "Tees")) &&
+      (p.name + " " + p.fabric + " " + p.summary)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   return (
-    <section id="blanks" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="max-w-2xl">
-        <h2 className="font-display text-4xl">The blanks</h2>
-        <p className="mt-3 text-muted">
-          Choose a style, upload your artwork and check the fit of each print in 3D.
-        </p>
-      </div>
-      <div className="mt-8 grid gap-4 lg:grid-cols-3">
-        {[...local, ...PRODUCTS].map((product) => {
-          const color = getColor(product.defaultColorId, product.design);
-          return (
-            <Link
-              key={product.id}
-              to="/studio/$productId"
-              params={{ productId: product.id }}
-              className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+    <main className="collection">
+      <section className="mx-auto max-w-[1550px] px-4 py-6 sm:px-9">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {studio ? "Print studio" : "Catalog"}
+          </h1>
+          <label className="flex w-44 items-center gap-2 rounded-full border border-line bg-card px-4 py-3 sm:w-64">
+            <Search size={18} />
+            <input
+              type="search"
+              aria-label="Search products"
+              placeholder="Search"
+              className="min-w-0 flex-1"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        </div>
+
+        {!studio && (
+          <div className="campaign">
+            <div className="relative z-10">
+              <p className="text-xs font-semibold tracking-[.2em] uppercase">Custom print studio</p>
+              <h2>
+                Make it <i>yours.</i>
+              </h2>
+              <Link
+                to="/"
+                search={{ mode: "studio" }}
+                className="inline-flex items-center gap-4 rounded-full bg-[#deff65] px-5 py-3 text-sm font-semibold text-ink"
+              >
+                Start designing <ArrowUpRight size={18} />
+              </Link>
+            </div>
+            <img
+              src="/previews/feature.webp"
+              alt="Heavy Street with a lime sunburst print"
+              fetchPriority="high"
+            />
+          </div>
+        )}
+        <div className="mt-8 mb-5 flex flex-wrap items-center gap-2 text-sm">
+          <h2 className="mr-auto w-full text-2xl font-semibold tracking-tight sm:w-auto">
+            {studio ? "Choose your garment" : "The collection"}
+          </h2>
+          {["All styles", "Tees", "Hoodies", "Atelier"].map((c) => (
+            <button
+              key={c}
+              aria-pressed={category === c}
+              onClick={() => setCategory(c)}
+              className="rounded-full border border-line px-4 py-2 aria-pressed:bg-ink aria-pressed:text-card"
             >
-              <div className="bg-paper-deep px-8 pt-4">
-                <GarmentStage
-                  color={color.hex}
-                  dark={color.dark}
-                  fit={product.fit}
-                  design={product.design}
-                  view="front"
-                  slots={emptySlots()}
-                  guides={false}
-                  activeZone={null}
-                  label={`${product.name} in ${color.name}`}
-                />
-              </div>
-              <div className="flex flex-1 flex-col gap-3 p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-display text-2xl leading-none">{product.name}</h3>
-                  <p className="font-display text-xl tabular-nums">
-                    {formatInr(product.basePrice)}
-                  </p>
-                </div>
-                <p className="text-sm text-muted">{product.summary}</p>
-                <p className="text-sm">
-                  {product.design ? "Atelier" : product.gsm + " GSM"} · {product.fabric}
-                </p>
-                <div className="mt-auto flex items-center justify-between pt-2">
-                  <span className="flex gap-1.5" aria-hidden="true">
-                    {COLORS.map((swatch) => (
-                      <span
-                        key={swatch.id}
-                        className="size-3.5 rounded-full border border-line"
-                        style={{ backgroundColor: swatch.hex }}
-                      />
-                    ))}
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4">
+          {products.map((p) => {
+            const content = (
+              <>
+                <div className="product-shot relative overflow-hidden rounded-2xl">
+                  <div className="transition-transform duration-300 group-hover:scale-105">
+                    <Preview product={p} />
+                  </div>
+                  <span className="absolute top-3 left-3 rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold tracking-wide">
+                    {p.design ? "Atelier" : p.gsm + " GSM"}
                   </span>
-                  <span className="text-sm font-semibold text-stamp">Build this</span>
                 </div>
-              </div>
-            </Link>
-          );
-        })}
+                <div className="pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-base font-semibold tracking-tight sm:text-lg">
+                      {p.name}
+                    </span>
+                    <ArrowUpRight className="shrink-0 text-stamp" />
+                  </div>
+                  <div className="mt-1 flex flex-col justify-between gap-1 text-sm sm:flex-row sm:flex-wrap">
+                    <span className="text-muted">{p.fabric}</span>
+                    <span className="shrink-0 font-medium">From {formatInr(p.basePrice)}</span>
+                  </div>
+                </div>
+              </>
+            );
+            const style = "group block self-start text-left";
+            return studio ? (
+              <Link
+                key={p.id}
+                className={style}
+                to="/studio/$productId"
+                params={{ productId: p.id }}
+              >
+                {content}
+              </Link>
+            ) : (
+              <button key={p.id} className={style} onClick={() => select(p)}>
+                {content}
+              </button>
+            );
+          })}
+        </div>
+        {preview && <SportPreview />}
+        {!products.length && !preview && (
+          <p className="py-16 text-center">
+            No matching products.{" "}
+            <button
+              className="text-stamp underline"
+              onClick={() => {
+                setQuery("");
+                setCategory("All styles");
+              }}
+            >
+              Clear filters
+            </button>
+          </p>
+        )}
+        {selected && <Details product={selected} close={() => select(undefined)} />}
+      </section>
+      <div id="guide" className="scroll-mt-16 border-t border-line">
+        <Plates />
+        <Close />
       </div>
-    </section>
+      <footer className="p-6 text-center text-sm">
+        <a className="underline" href="/credits.txt">
+          3D models and credits · CC BY 4.0
+        </a>
+      </footer>
+    </main>
   );
 }
-
 function Plates() {
   return (
     <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-center">
       <div className="lg:col-span-5">
-        <h2 className="font-display text-4xl">Four plates</h2>
+        <h2 className="font-display text-4xl">Print placement</h2>
         <p className="mt-3 text-muted">
           Left and right mean the wearer’s shoulders — the same way a printer lays the film. Empty
           plates are free. You only pay for a print you actually place.
@@ -272,15 +325,12 @@ function Plates() {
       </div>
       <div className="stage-well px-6 py-4 lg:col-span-7">
         <div className="mx-auto max-w-sm">
-          <GarmentStage
-            color="#F3EFE6"
-            dark={false}
-            fit="classic"
-            view="front"
-            slots={emptySlots()}
-            guides
-            activeZone="chest"
-            label="Front of a white tee with the chest and shoulder print plates marked"
+          <img
+            loading="lazy"
+            width="900"
+            height="1060"
+            src="/previews/guide.webp"
+            alt="Chest and shoulder print areas"
           />
         </div>
       </div>
@@ -308,7 +358,7 @@ function Close() {
   ];
   return (
     <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <h2 className="font-display text-4xl">How the order closes</h2>
+      <h2 className="font-display text-4xl">How to order</h2>
       <ol className="mt-8 grid gap-4 md:grid-cols-3">
         {steps.map((step) => (
           <li key={step.n} className="rounded-2xl border border-line bg-card p-5">

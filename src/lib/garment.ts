@@ -1,5 +1,6 @@
 import { areas, type Design } from "./design";
-import { surface, type Pose } from "./mesh";
+import { projectedSurface } from "./projection";
+import { type Pose } from "./mesh";
 import type { FitId, ShirtView, Slot, ZoneId } from "@/lib/types";
 
 export const LAYOUT_W = 900;
@@ -14,7 +15,7 @@ type PaintSlot = Pick<Slot, "fit" | "scale" | "rotate" | "ox" | "oy">;
 export type PaintInput = {
   design?: Design;
   pose?: Pose;
-  atlas?: Uint8ClampedArray;
+  atlas?: Uint8ClampedArray | HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   fit: FitId;
   view: ShirtView;
@@ -26,7 +27,15 @@ export type PaintInput = {
   activeZone: ZoneId | null;
 };
 
-function platesFor(view: ShirtView) {
+function platesFor(view: ShirtView, fit?: FitId) {
+  if (fit === "uv-hoodie")
+    return view === "front"
+      ? {
+          chest: { x: 320, y: 368, w: 260, h: 208 },
+          leftShoulder: { x: 629, y: 342, w: 69, h: 76 },
+          rightShoulder: { x: 202, y: 342, w: 69, h: 76 },
+        }
+      : { back: { x: 338, y: 398, w: 224, h: 278 } };
   const plates: Partial<Record<ZoneId, Plate>> =
     view === "front"
       ? {
@@ -41,23 +50,42 @@ export function printAtlas(
   images: PaintInput["images"],
   slots: PaintInput["slots"],
   design?: Design,
+  fit?: FitId,
 ) {
+  if (!Object.values(images).some(Boolean)) return undefined;
   const layer = document.createElement("canvas");
   layer.width = LAYOUT_W;
   layer.height = LAYOUT_H * 2;
-  const ink = layer.getContext("2d", { willReadFrequently: true })!;
+  const ink = layer.getContext("2d", {
+    willReadFrequently: fit !== "uv-hoodie" && fit !== "binarycloth-tee",
+  })!;
   for (const side of ["front", "back"] as const) {
-    const plates = design ? areas(design, side) : platesFor(side);
+    const plates = design ? areas(design, side) : platesFor(side, fit);
     for (const [id, plate] of Object.entries(plates) as [ZoneId, Plate][]) {
       const image = images[id];
       if (image) drawPlateImage(ink, plate, image, slots[id]);
     }
     ink.translate(0, LAYOUT_H);
   }
+  if (fit === "uv-hoodie" || fit === "binarycloth-tee") return layer;
   return ink.getImageData(0, 0, LAYOUT_W, LAYOUT_H * 2).data;
 }
 export async function paintGarment(input: PaintInput) {
   const { ctx, view, fit, images, color, pose } = input;
+  if (fit === "uv-hoodie" || fit === "binarycloth-tee") {
+    const { renderModel } = await import("./glb");
+    const plates = platesFor(view, fit);
+    const art = input.atlas ?? printAtlas(images, input.slots, undefined, fit);
+    await renderModel(
+      ctx,
+      fit,
+      pose ?? { yaw: view === "back" ? Math.PI : 0, pitch: 0, roll: 0, moving: false },
+      color,
+      art instanceof HTMLCanvasElement ? art : undefined,
+    );
+    if (input.guides) drawGuides(ctx, plates, input.activeZone);
+    return plates;
+  }
   if (input.design) {
     const { renderDesign } = await import("./tailor");
     const plates = areas(input.design, view);
@@ -67,16 +95,17 @@ export async function paintGarment(input: PaintInput) {
       input.design,
       pose ?? { yaw: view === "front" ? 0 : Math.PI, pitch: 0, roll: 0, moving: false },
       color,
-      art,
+      art instanceof Uint8ClampedArray ? art : undefined,
     );
     if (input.guides) drawGuides(ctx, plates, input.activeZone);
     return plates;
   }
   const fitWidth = fit === "classic" ? 0.93 : fit === "drop" ? 1.04 : 1;
   const fitHeight = fit === "drop" ? 0.95 : 1;
-  const { shade, texel, w, h } = await surface(view, pose, fitWidth, fitHeight);
+  const { shade, texel, w, h } = await projectedSurface(view, pose, fitWidth, fitHeight);
   const plates = platesFor(view);
-  const art = input.atlas ?? printAtlas(images, input.slots);
+  const sheet = input.atlas ?? printAtlas(images, input.slots);
+  const art = sheet instanceof Uint8ClampedArray ? sheet : undefined;
   const layer = document.createElement("canvas");
   layer.width = w;
   layer.height = h;
@@ -87,9 +116,10 @@ export async function paintGarment(input: PaintInput) {
     const value = shade[i];
     if (!value) continue;
     const j = texel[i],
-      alpha = art[j + 3] / 255;
+      alpha = art ? art[j + 3] / 255 : 0;
     for (let channel = 0; channel < 3; channel++) {
-      const pigment = base[channel] * (1 - alpha) + art[j + channel] * alpha;
+      const pigment =
+        art && alpha ? base[channel] * (1 - alpha) + art[j + channel] * alpha : base[channel];
       out.data[i * 4 + channel] =
         pigment * value * (1 - 0.00063 * pigment) + Math.max(0, value - 0.64) * 19;
     }
@@ -104,8 +134,8 @@ export async function paintGarment(input: PaintInput) {
   ctx.translate(dx, dy);
   ctx.scale(width, height);
   ctx.shadowColor = "rgba(38,25,15,.27)";
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 18;
+  ctx.shadowBlur = pose?.moving ? 0 : 24;
+  ctx.shadowOffsetY = pose?.moving ? 0 : 18;
   ctx.drawImage(layer, 0, 0, LAYOUT_W, LAYOUT_H);
   ctx.restore();
   for (const plate of Object.values(plates)) {

@@ -455,7 +455,7 @@ export async function renderDesign(
     cached = { design: d, base, art, group };
   }
   const group = cached.group;
-  gpu ??= new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  gpu ??= new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
   const w = pose.moving ? 450 : 900;
   if (gpu.domElement.width !== w) gpu.setSize(w, (w * 1060) / 900, false);
   const scene = new T.Scene(),
@@ -478,8 +478,8 @@ export async function renderDesign(
   gpu.render(scene, camera);
   ctx.save();
   ctx.shadowColor = "#351d102c";
-  ctx.shadowOffsetY = 15;
-  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = pose.moving ? 0 : 15;
+  ctx.shadowBlur = pose.moving ? 0 : 22;
   ctx.drawImage(gpu.domElement, 0, 0, 900, 1060);
   ctx.restore();
 }

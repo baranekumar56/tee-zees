@@ -43,10 +43,37 @@ export function madeProduct(id: string, design: Design): Product {
 }
 // Designs checked into the catalog ship with the storefront on the next build.
 const designs = import.meta.glob<Design>("../catalog/*.json", { eager: true, import: "default" });
+// Activate the tee only once its optimized model pair is present.
+const packed = import.meta.glob("../models/*.json", { eager: true });
+export const teeReady = Boolean(packed["../models/binarycloth-tee.json"]);
 export const PRODUCTS: Product[] = [
   ...Object.entries(designs).map(([path, d]) =>
     madeProduct("style-" + path.split("/").pop()!.slice(0, -5), d),
   ),
+  ...(teeReady
+    ? [
+        {
+          id: "binarycloth-tee",
+          name: "Sporty Tee",
+          fit: "binarycloth-tee",
+          gsm: 180,
+          fabric: "Jersey",
+          basePrice: 799,
+          defaultColorId: "white",
+          summary: "BINARYCLOTH regular fit sports tee.",
+        } satisfies Product,
+      ]
+    : []),
+  {
+    id: "uv-hoodie",
+    name: "UV Hoodie",
+    fit: "uv-hoodie",
+    gsm: 320,
+    fabric: "Fleece",
+    basePrice: 1499,
+    defaultColorId: "sage",
+    summary: "Pullover hoodie with a front pouch and a print area below the hood.",
+  },
   madeProduct("striped-polo", preset("Striped polo")),
   {
     id: "everyday-crew",

@@ -31,7 +31,7 @@ export const ZONE_LIST = [
 
 export type ZoneId = (typeof ZONE_LIST)[number]["id"];
 export type ShirtView = "front" | "back";
-export type FitId = "classic" | "heavy" | "drop";
+export type FitId = import("./glb").GarmentModel | "classic" | "heavy" | "drop";
 export type SizeId = "XS" | "S" | "M" | "L" | "XL" | "XXL";
 export type PlateFit = "contain" | "cover";
 

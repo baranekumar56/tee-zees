@@ -1,36 +1,46 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
+import { LayoutGrid, Shirt, Scissors, BookOpen } from "lucide-react";
 
 export function SiteHeader() {
+  const { pathname, search } = useLocation();
+  const studio = pathname.startsWith("/studio/") || ("mode" in search && search.mode === "studio");
+  const item = (active: boolean) =>
+    "flex items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm font-medium lg:justify-start lg:px-4 " +
+    (active ? "bg-stamp-soft text-stamp" : "text-muted hover:bg-paper");
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-ink">
-          <span
-            className="grid size-8 place-items-center rounded-md bg-stamp text-xs font-semibold tracking-wide text-on-stamp"
-            aria-hidden="true"
-          >
-            TZ
-          </span>
-          <span className="font-display text-xl leading-none">
-            Tee <span className="italic">Zees</span>
-          </span>
+    <aside className="sticky top-0 z-30 flex items-center justify-between border-line bg-card px-3 py-2 max-lg:border-b lg:fixed lg:bottom-0 lg:left-0 lg:w-52 lg:flex-col lg:items-stretch lg:justify-start lg:border-r lg:py-7">
+      <Link
+        to="/"
+        className="flex items-center gap-2 font-bold tracking-tight text-xl lg:mb-12 lg:px-3 lg:text-2xl"
+      >
+        <span className="grid size-9 place-items-center rounded-xl bg-stamp font-sans text-sm font-bold text-card">
+          TZ
+        </span>
+        <span className="hidden sm:inline">
+          Tee<span className="text-stamp">Zees</span>
+        </span>
+      </Link>
+      <nav aria-label="Main" className="flex gap-1 lg:flex-col">
+        <Link to="/" className={item(pathname === "/" && !studio)}>
+          <LayoutGrid size={18} />
+          Catalog
         </Link>
-        <nav className="flex items-center gap-2 text-sm font-medium">
-          <Link to="/atelier" className="px-2 text-stamp">
-            Atelier
-          </Link>
-          <a href="/#blanks" className="hidden h-11 items-center px-3 text-muted sm:flex">
-            Blanks
-          </a>
-          <Link
-            to="/studio/$productId"
-            params={{ productId: "heavy-street" }}
-            className="inline-flex h-11 items-center rounded-xl bg-ink px-4 text-card"
-          >
-            Start a tee
-          </Link>
-        </nav>
-      </div>
-    </header>
+        <Link to="/" search={{ mode: "studio" }} className={item(studio)}>
+          <Shirt size={18} />
+          Studio
+        </Link>
+        <Link to="/" hash="guide" className={item(false) + " max-lg:hidden"}>
+          <BookOpen size={18} />
+          Print guide
+        </Link>
+        <p className="mt-6 hidden border-t border-line px-4 pt-6 pb-2 text-xs font-semibold tracking-widest text-muted uppercase lg:block">
+          Admin
+        </p>
+        <Link to="/atelier" className={item(pathname === "/atelier")}>
+          <Scissors size={18} />
+          Atelier
+        </Link>
+      </nav>
+    </aside>
   );
 }

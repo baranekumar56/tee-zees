@@ -3,3 +3,15 @@ https://sketchfab.com/3d-models/tshirt-5a21282b2e454d1696547148f617d3d0
 Licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Tee Zees adapted the mesh for browser rendering with quantized geometry,
 ambient occlusion, custom lighting, fit adjustments and print mapping.
+
+UV Hoodie by TadenStar (https://sketchfab.com/tadenstar)
+https://sketchfab.com/3d-models/uv-hoodie-5fad9d9058ed4d728ca0570107ba348a
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Obtained via Objaverse (Deitke et al., 2023), https://huggingface.co/datasets/allenai/objaverse
+Adapted with mesh simplification, texture compression, color changes and projected artwork.
+
+Men Regular Apparel Fit Sporty T-Shirt by BINARYCLOTH
+https://sketchfab.com/3d-models/men-regular-apparel-fit-sporty-t-shirt-4d055bb8c1e04549a4b2dac7b27ebb2c
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Hosted preview via Sketchfab. Local versions, when installed, use simplified geometry,
+compressed textures, color changes and projected artwork.

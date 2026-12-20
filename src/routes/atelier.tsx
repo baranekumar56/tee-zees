@@ -141,6 +141,7 @@ function Atelier() {
   const [node, setNode] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null),
     drag = useRef<{ id: number; pose: Pose; points: Point[] } | null>(null);
+  const rotationBuffer = useRef<HTMLCanvasElement | null>(null);
   const last = useRef({ key: "", time: 0 });
   useEffect(() => {
     setLibrary(savedDesigns());
@@ -157,9 +158,14 @@ function Atelier() {
   useEffect(() => {
     let live = true;
     const timer = requestAnimationFrame(() => {
-      const buffer = document.createElement("canvas");
-      buffer.width = 900;
-      buffer.height = 1060;
+      const buffer = pose.moving
+        ? (rotationBuffer.current ??= document.createElement("canvas"))
+        : document.createElement("canvas");
+      if (buffer.width !== 900) {
+        buffer.width = 900;
+        buffer.height = 1060;
+      }
+      buffer.getContext("2d")!.clearRect(0, 0, 900, 1060);
       void renderDesign(buffer.getContext("2d")!, d, pose, d.base, undefined, wire)
         .then(() => {
           if (!live || !canvas.current) return;
@@ -388,11 +394,7 @@ function Atelier() {
   return (
     <main className="atelier">
       <header className="at-head">
-        <Link to="/" className="font-display text-xl">
-          Tee <i className="text-stamp">Zees</i>
-        </Link>
-        <span className="hidden text-muted sm:block">/</span>
-        <h1 className="font-medium">Atelier</h1>
+        <h1 className="font-medium">Admin Atelier</h1>
         <div className="ml-auto flex items-center gap-1">
           <button
             title="Undo"

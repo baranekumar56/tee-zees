@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Minus, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/button";
 import { GarmentStage } from "@/components/garment-stage";
-import { SiteHeader } from "@/components/site-header";
+
 import { COLORS, getColor, getProduct } from "@/lib/catalog";
 import { loadDraft, saveDraft } from "@/lib/draft-db";
 import { formatInr } from "@/lib/format";
@@ -51,14 +51,13 @@ function StudioPage() {
   if (!product) {
     return (
       <div className="min-h-screen">
-        <SiteHeader />
         <main className="mx-auto max-w-lg px-4 py-20 text-center">
           <h1 className="font-display text-4xl">That blank isn’t in the rack.</h1>
           <Link
             to="/"
             className="mt-6 inline-flex h-12 items-center text-sm font-semibold text-stamp"
           >
-            Back to the blanks
+            Back to the Catalog
           </Link>
         </main>
       </div>
@@ -104,7 +103,6 @@ function Studio({ productId }: { productId: string }) {
   if (!draft) {
     return (
       <div className="min-h-screen">
-        <SiteHeader />
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <p className="text-sm text-muted">Opening {product.name}…</p>
           <div className="stage-well mt-4 h-96" />
@@ -197,7 +195,6 @@ function Studio({ productId }: { productId: string }) {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <SiteHeader />
       <div className="border-b border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
@@ -205,7 +202,7 @@ function Studio({ productId }: { productId: string }) {
             className="inline-flex h-11 items-center gap-1.5 text-sm font-medium text-muted"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Blanks
+            Catalog
           </Link>
           <div className="text-center">
             <p className="font-display text-xl leading-none">{product.name}</p>
@@ -220,7 +217,7 @@ function Studio({ productId }: { productId: string }) {
 
       {step === "build" ? (
         <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
-          <section className="lg:sticky lg:top-28 lg:col-span-7 lg:self-start">
+          <section className="lg:sticky lg:top-4 lg:col-span-7 lg:self-start">
             <div className="stage-well p-3 sm:p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex rounded-xl bg-card p-1">

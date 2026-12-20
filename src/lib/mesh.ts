@@ -144,7 +144,6 @@ function project(
 }
 
 let model: ReturnType<typeof fetchMesh> | undefined;
-const surfaces: Partial<Record<ShirtView, ReturnType<typeof project>>> = {};
 
 let lightweight: typeof model;
 export async function surface(view: ShirtView, pose?: Pose, width = 1, height = 1) {
@@ -161,10 +160,10 @@ export async function surface(view: ShirtView, pose?: Pose, width = 1, height = 
   if (pose)
     return project(await (pose.moving && lightweight ? lightweight : full), pose, width, height);
   const mesh = await full;
-  return (surfaces[view] ??= project(
+  return project(
     mesh,
     { yaw: view === "front" ? 0 : Math.PI, pitch: 0, roll: 0, moving: false },
     1,
     1,
-  ));
+  );
 }
